@@ -173,6 +173,8 @@ tbody tr:hover{background:#fafbff}
 tbody tr.self{background:#f7f9ff}
 td.name{font-weight:500;white-space:nowrap}
 td.name em{font-style:normal;font-size:11px;color:#c0c7d5;margin-left:6px;font-weight:400}
+td.name.clickable{cursor:pointer}
+td.name.clickable:hover{color:var(--brand);text-decoration:underline;text-underline-offset:2px}
 .cell{display:flex;align-items:center;gap:6px;white-space:nowrap}
 .cell .dot{width:6px;height:6px;border-radius:50%;flex:none}
 .cell .txt{font-size:12px;font-variant-numeric:tabular-nums}
@@ -805,7 +807,7 @@ function viewClass(){
       <tbody>
       ${list.length? list.map(x=>`
         <tr class="${x.isSelf?"self":""}" data-no="${esc(x.no)}">
-          <td class="name">${esc(x.name)}<em>${esc(x.no.slice(-2))}</em></td>
+          <td class="name ${staffView?"clickable":""}" ${staffView?`data-open="${esc(x.no)}"`:``}>${esc(x.name)}<em>${esc(x.no.slice(-2))}</em></td>
           ${SUBJECTS.map(s=>{
             const c=x.subjects[s.key]||{total:0,done:0,focus:false};
             if(!c.total) return `<td><div class="cell"><span class="dot" style="background:${s.color};opacity:.22"></span><span class="txt none">—</span></div></td>`;
@@ -823,7 +825,7 @@ function viewClass(){
       </tbody>
     </table>
   </div>
-  <p class="foot-note">${staffView?"点姓名右侧的 ✎ 可以查看这一周的具体内容并写评语。":"只能看到别人的重点科目和完成进度，看不到具体内容。"}</p>`;
+  <p class="foot-note">${staffView?"点姓名（或右侧 ✎）可以看这一周的具体内容并写评语。":"只能看到别人的重点科目和完成进度，看不到具体内容。"}</p>`;
 }
 
 function bindClass(){
@@ -848,6 +850,9 @@ function bindClass(){
   }));
   document.querySelectorAll("[data-cmt]").forEach(b=>b.addEventListener("click",e=>{
     e.stopPropagation(); openComment(b.dataset.cmt);
+  }));
+  document.querySelectorAll("[data-open]").forEach(td=>td.addEventListener("click",e=>{
+    e.stopPropagation(); openComment(td.dataset.open);
   }));
   document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>{
     goMine();
