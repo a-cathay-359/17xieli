@@ -1,0 +1,5 @@
+node_modules/
+.env
+初始密码-*.txt
+*.log
+.DS_Store

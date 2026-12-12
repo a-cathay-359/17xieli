@@ -1,0 +1,1186 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>初二 · 每周提升记录</title>
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Sans+SC:wght@300;400;500;700;900&display=swap">
+<style>
+:root{
+  --bg:#f6f7fb; --card:#fff; --ink:#1d2331; --ink2:#48536b; --muted:#828b9e;
+  --line:#e9edf4; --brand:#4a63e7; --brand-soft:#eef1ff; --radius:16px;
+  --shadow:0 1px 2px rgba(20,30,60,.04), 0 12px 28px -18px rgba(20,30,60,.22);
+  --ok:#2f9e70; --warn:#c9781f; --danger:#d9503f;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:radial-gradient(900px 480px at 8% -8%,#eef1ff 0,rgba(238,241,255,0) 62%),
+             radial-gradient(760px 420px at 96% 0,#f3eefe 0,rgba(243,238,254,0) 58%),var(--bg);
+  color:var(--ink);font-family:"Noto Sans SC",-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+  font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased;min-height:100vh;
+}
+button{font-family:inherit;cursor:pointer;border:none;background:none;font-size:inherit;color:inherit}
+input,textarea,select{font-family:inherit;font-size:inherit;color:inherit}
+h1,h2,h3,p{margin:0}
+.hidden{display:none!important}
+
+/* ---------- 登录 ---------- */
+.login-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+.login-card{
+  width:100%;max-width:400px;background:var(--card);border:1px solid var(--line);border-radius:20px;
+  box-shadow:0 24px 60px -30px rgba(20,30,60,.4);padding:32px 30px 26px;
+}
+.login-logo{width:46px;height:46px;border-radius:14px;background:linear-gradient(150deg,#5b74f0,#7c5cf0);color:#fff;
+  font-weight:900;font-size:21px;display:flex;align-items:center;justify-content:center;margin-bottom:18px;
+  box-shadow:0 8px 20px -10px rgba(74,99,231,.9)}
+.login-card h1{font-size:20px;font-weight:700;letter-spacing:.5px}
+.login-card .sub{font-size:12.5px;color:var(--muted);margin:4px 0 22px}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:12px;color:var(--ink2);margin-bottom:5px;letter-spacing:.3px}
+.field input{
+  width:100%;border:1px solid var(--line);background:#f8f9fd;border-radius:10px;padding:10px 12px;
+  font-size:14px;outline:none;transition:.16s
+}
+.field input:focus{background:#fff;border-color:#bcc8f7;box-shadow:0 0 0 3px rgba(74,99,231,.1)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 15px;border-radius:10px;
+  font-size:13px;font-weight:500;border:1px solid var(--line);background:#fff;transition:.16s;white-space:nowrap}
+.btn:hover{border-color:#c9d2ee;background:#fafbff}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:#fff;box-shadow:0 8px 18px -10px rgba(74,99,231,.9)}
+.btn.primary:hover{background:#3f56d4;border-color:#3f56d4}
+.btn.block{width:100%;padding:11px;font-size:14px;margin-top:8px}
+.btn.ghost{background:#fff}
+.btn.sm{padding:4px 10px;font-size:12px;border-radius:8px}
+.btn.danger{color:var(--danger);border-color:#f3d7d3}
+.btn.danger:hover{background:#fdf1ef;border-color:#eec4bd}
+.login-tip{margin-top:16px;font-size:11.5px;color:var(--muted);text-align:center;line-height:1.7}
+.login-err{background:#fdf1ef;color:#c0432f;border:1px solid #f6d9d3;border-radius:9px;padding:8px 11px;font-size:12.5px;margin-bottom:12px}
+
+/* ---------- 顶栏 ---------- */
+.topbar{position:sticky;top:0;z-index:40;background:rgba(255,255,255,.84);backdrop-filter:saturate(180%) blur(14px);
+  -webkit-backdrop-filter:saturate(180%) blur(14px);border-bottom:1px solid var(--line)}
+.topbar-inner{max-width:1240px;margin:0 auto;padding:11px 22px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:11px;margin-right:auto}
+.logo{width:36px;height:36px;border-radius:11px;background:linear-gradient(150deg,#5b74f0,#7c5cf0);color:#fff;
+  font-weight:900;font-size:17px;display:flex;align-items:center;justify-content:center;flex:none}
+.brand h1{font-size:15.5px;font-weight:700;letter-spacing:.2px;line-height:1.25}
+.brand p{font-size:11px;color:var(--muted)}
+.week-switch{display:flex;align-items:center;gap:2px;background:#fff;border:1px solid var(--line);border-radius:11px;padding:3px}
+.week-switch button{width:26px;height:26px;border-radius:8px;color:var(--muted);display:flex;align-items:center;justify-content:center;font-size:15px}
+.week-switch button:hover:not(:disabled){background:var(--brand-soft);color:var(--brand)}
+.week-switch button:disabled{opacity:.28;cursor:not-allowed}
+.week-info{display:flex;flex-direction:column;align-items:center;line-height:1.15;padding:0 8px;min-width:92px}
+.week-info b{font-size:12.5px;font-weight:600}
+.week-info span{font-size:10.5px;color:var(--muted)}
+.tabs{display:flex;gap:3px;background:#eceff7;border-radius:11px;padding:3px}
+.tabs button{padding:6px 14px;border-radius:9px;font-size:13px;color:var(--ink2);font-weight:500;transition:.16s}
+.tabs button.on{background:#fff;color:var(--brand);font-weight:600;box-shadow:0 1px 3px rgba(20,30,60,.1)}
+.who{position:relative}
+.who-btn{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:11px;padding:5px 11px 5px 6px}
+.who-btn:hover{border-color:#c9d2ee}
+.avatar{width:26px;height:26px;border-radius:8px;background:var(--brand-soft);color:var(--brand);font-size:12px;font-weight:700;
+  display:flex;align-items:center;justify-content:center;flex:none}
+.who-name{font-size:12.5px;font-weight:500;line-height:1.2}
+.who-role{font-size:10px;color:var(--muted);line-height:1.2}
+.menu{position:absolute;right:0;top:calc(100% + 6px);background:#fff;border:1px solid var(--line);border-radius:12px;
+  box-shadow:0 18px 40px -20px rgba(20,30,60,.35);padding:5px;min-width:186px;display:none;z-index:60}
+.menu.on{display:block}
+.menu button{display:block;width:100%;text-align:left;padding:8px 11px;border-radius:8px;font-size:12.5px;color:var(--ink2)}
+.menu button:hover{background:#f5f7fc}
+.menu .sep{height:1px;background:var(--line);margin:4px 6px}
+.menu .danger{color:var(--danger)}
+
+/* ---------- 主体 ---------- */
+.app{max-width:1240px;margin:0 auto;padding:20px 22px 70px}
+.idbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#fff;border:1px solid var(--line);
+  border-radius:12px;padding:9px 14px;font-size:12.5px;color:var(--ink2);margin-bottom:16px}
+.idbar b{color:var(--ink)}
+.idbar .spacer{flex:1}
+.badge{font-size:11px;padding:2px 8px;border-radius:20px;background:#f1f3f9;color:var(--ink2)}
+.badge.ok{background:#e8f6ef;color:var(--ok)}
+.badge.warn{background:#fdf3e6;color:var(--warn)}
+.badge.lock{background:#f0f1f6;color:#8892a6}
+
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:16px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px 17px}
+.stat .k{font-size:11.5px;color:var(--muted);letter-spacing:.4px}
+.stat .v{font-size:25px;font-weight:700;letter-spacing:-.5px;margin-top:3px;line-height:1.25;font-variant-numeric:tabular-nums}
+.stat .v small{font-size:12px;font-weight:500;color:var(--muted);margin-left:3px}
+.stat .foot{font-size:11px;color:var(--muted);margin-top:6px}
+.bar{height:5px;border-radius:6px;background:#edf0f7;overflow:hidden;margin-top:9px}
+.bar i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#5b74f0,#8a6cf0);transition:width .3s}
+
+.detail-head{display:flex;align-items:flex-start;gap:16px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);
+  border-radius:var(--radius);box-shadow:var(--shadow);padding:16px 20px;margin-bottom:14px}
+.detail-head h2{font-size:19px;font-weight:700;display:flex;align-items:center;gap:9px}
+.detail-head h2 .stuno{font-size:11px;font-weight:500;color:var(--muted);background:#f2f4fa;border-radius:6px;padding:1px 7px}
+.detail-head .sub{font-size:12px;color:var(--muted);margin-top:3px}
+.detail-head .sub b{color:var(--ink)}
+.head-actions{display:flex;gap:8px;margin-left:auto;flex-wrap:wrap}
+
+.subjects{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+.subject-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);
+  padding:15px 17px 13px;display:flex;flex-direction:column;gap:10px;border-top:3px solid var(--sc);min-width:0}
+.sc-head{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.sc-head h3{font-size:14.5px;font-weight:700;letter-spacing:1px}
+.sc-head h3::after{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--sc);margin-left:7px;vertical-align:2px}
+.focus-chip{margin-left:auto;font-size:11px;padding:3px 9px;border-radius:20px;border:1px dashed #d5dbe9;color:var(--muted);
+  background:#fff;transition:.16s}
+.focus-chip:hover{border-color:var(--sc);color:var(--sc)}
+.focus-chip.on{border:1px solid transparent;background:#fff3e6;color:var(--warn)}
+.focus-chip.on::before{content:"★ "}
+.focus-chip:disabled{opacity:.6;cursor:default}
+.sc-meta{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums;flex:none}
+.items{display:flex;flex-direction:column;gap:5px;min-height:30px}
+.item{display:flex;align-items:flex-start;gap:9px;padding:6px 8px;border-radius:9px;background:#fafbfe;border:1px solid #f0f2f8}
+.item input[type=checkbox]{margin:3px 0 0;width:15px;height:15px;accent-color:var(--sc);flex:none;cursor:pointer}
+.item-text{flex:1;font-size:12.8px;line-height:1.55;word-break:break-word}
+.item.done{background:#f7f9fd}
+.item.done .item-text{color:#a3abbd;text-decoration:line-through;text-decoration-color:#cbd2e1}
+.item .del{font-size:15px;line-height:1;color:#c6cddb;padding:0 2px;border-radius:5px;flex:none}
+.item .del:hover{color:var(--danger);background:#fdeeee}
+.empty-hint{font-size:12px;color:#a9b1c2;padding:3px 2px}
+.add-row{display:flex;gap:7px}
+.add-input{flex:1;min-width:0;border:1px solid var(--line);background:#f8f9fd;border-radius:9px;padding:8px 11px;font-size:12.5px;outline:none;transition:.16s}
+.add-input:focus{background:#fff;border-color:var(--sc);box-shadow:0 0 0 3px rgba(74,99,231,.09)}
+.add-btn{padding:0 13px;border-radius:9px;font-size:12.5px;font-weight:500;background:var(--sb);color:var(--sc);flex:none}
+.note{width:100%;border:1px solid #f0f2f8;background:#fafbfe;border-radius:10px;padding:8px 11px;font-size:12.3px;
+  line-height:1.6;resize:vertical;min-height:42px;outline:none;color:var(--ink2)}
+.note:focus{background:#fff;border-color:#dfe5f3}
+.readonly .item input,.readonly .add-row,.readonly .del{display:none}
+
+.comment-box{background:#fffbef;border:1px solid #f5e6c8;border-radius:12px;padding:10px 14px;margin-bottom:14px;font-size:12.5px;color:#7a5a1e}
+.comment-box b{color:#8a6218}
+.comment-box p{margin-top:4px}
+
+.toolbar{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:12px}
+.toolbar .grow{flex:1}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{padding:6px 12px;border-radius:9px;font-size:12.5px;background:#fff;border:1px solid var(--line);color:var(--ink2)}
+.chip:hover{border-color:#c9d2ee}
+.chip.on{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:500}
+.search{border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 12px;font-size:12.5px;outline:none;width:200px}
+.search:focus{border-color:#c3cdf8;box-shadow:0 0 0 3px rgba(74,99,231,.1)}
+
+.table-wrap{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);
+  overflow:auto;max-height:calc(100vh - 300px)}
+table{width:100%;border-collapse:separate;border-spacing:0;font-size:12.8px;min-width:760px}
+thead th{position:sticky;top:0;z-index:2;background:#fbfcff;text-align:left;padding:10px 13px;font-weight:600;
+  font-size:11.5px;color:var(--muted);letter-spacing:.5px;border-bottom:1px solid var(--line);white-space:nowrap}
+tbody td{padding:9px 13px;border-bottom:1px solid #f3f5fa;vertical-align:middle}
+tbody tr:last-child td{border-bottom:none}
+tbody tr:hover{background:#fafbff}
+tbody tr.self{background:#f7f9ff}
+td.name{font-weight:500;white-space:nowrap}
+td.name em{font-style:normal;font-size:11px;color:#c0c7d5;margin-left:6px;font-weight:400}
+.cell{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.cell .dot{width:6px;height:6px;border-radius:50%;flex:none}
+.cell .txt{font-size:12px;font-variant-numeric:tabular-nums}
+.cell .txt.done{color:var(--ok)}
+.cell .txt.none{color:#c3cad8}
+.star{color:#e8a33d;font-size:11px}
+.muted-cell{color:#c3cad8;font-size:12px}
+.row-actions{display:flex;gap:4px;justify-content:flex-end}
+.icon-btn{width:26px;height:26px;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#a8b1c3;font-size:14px}
+.icon-btn:hover{background:var(--brand-soft);color:var(--brand)}
+.icon-btn.has{color:#d9a53d;background:#fdf6e7}
+.empty-state{padding:56px 20px;text-align:center;color:var(--muted);font-size:13px}
+.foot-note{margin-top:14px;font-size:11.5px;color:#a6aebe;text-align:center}
+
+/* ---------- 侧栏 / 弹窗 ---------- */
+.mask{position:fixed;inset:0;background:rgba(24,30,48,.35);z-index:80;display:flex;justify-content:flex-end}
+.mask.center{align-items:center;justify-content:center;padding:20px}
+.panel{width:min(440px,100%);height:100%;background:#fff;display:flex;flex-direction:column;box-shadow:-20px 0 50px -30px rgba(0,0,0,.4)}
+.panel-head{display:flex;align-items:center;gap:10px;padding:16px 20px;border-bottom:1px solid var(--line)}
+.panel-head h3{font-size:15px;font-weight:700}
+.panel-head .stuno{font-size:11px;color:var(--muted);background:#f2f4fa;border-radius:6px;padding:1px 7px}
+.panel-head .btn{margin-left:auto}
+.panel-body{flex:1;overflow:auto;padding:16px 20px}
+.panel-foot{border-top:1px solid var(--line);padding:12px 20px;display:flex;gap:8px}
+.panel-foot textarea{flex:1;border:1px solid var(--line);border-radius:10px;padding:8px 11px;font-size:13px;resize:none;min-height:42px;outline:none}
+.panel-foot textarea:focus{border-color:#bcc8f7}
+.mini-subject{border:1px solid var(--line);border-radius:11px;padding:10px 12px;margin-bottom:9px}
+.mini-subject h4{margin:0 0 6px;font-size:12.5px;font-weight:600;display:flex;align-items:center;gap:6px}
+.mini-subject h4 i{width:6px;height:6px;border-radius:50%;display:block}
+.mini-subject .li{font-size:12px;color:var(--ink2);padding:2px 0}
+.mini-subject .li.s{color:#a3abbd;text-decoration:line-through}
+.mini-subject .nt{font-size:11.5px;color:var(--muted);margin-top:5px;background:#fafbfe;border-radius:7px;padding:5px 8px}
+.cmt{padding:7px 0;border-bottom:1px dashed #eef0f6;font-size:12.5px}
+.cmt:last-child{border-bottom:none}
+.cmt .meta{font-size:10.5px;color:var(--muted);margin-bottom:2px}
+
+.modal{width:min(560px,100%);background:#fff;border-radius:18px;box-shadow:0 40px 80px -40px rgba(0,0,0,.5);max-height:86vh;display:flex;flex-direction:column}
+.modal-head{display:flex;align-items:center;padding:16px 20px;border-bottom:1px solid var(--line)}
+.modal-head h3{font-size:15px;font-weight:700}
+.modal-head .btn{margin-left:auto}
+.modal-body{padding:16px 20px;overflow:auto;font-size:13px;color:var(--ink2)}
+.modal-foot{padding:12px 20px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end}
+.pw-list{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:8px}
+.pw-list th,.pw-list td{padding:5px 8px;border-bottom:1px solid #f1f3f8;text-align:left;font-variant-numeric:tabular-nums}
+.pw-list th{color:var(--muted);font-size:11px;font-weight:600}
+.pw-list td.pw{font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:1px;font-weight:600}
+.audit-row{font-size:12px;padding:6px 0;border-bottom:1px dashed #eef0f6;display:flex;gap:10px}
+.audit-row .t{color:var(--muted);font-variant-numeric:tabular-nums;flex:none;width:118px}
+.audit-row .a{font-weight:500;color:var(--ink)}
+.choose{display:flex;gap:10px;margin-top:14px}
+.choose button{flex:1;padding:14px;border:1px solid var(--line);border-radius:12px;text-align:left}
+.choose button:hover{border-color:var(--brand);background:var(--brand-soft)}
+.choose b{display:block;font-size:14px}
+.choose span{font-size:11.5px;color:var(--muted)}
+
+.toast{position:fixed;left:50%;bottom:30px;transform:translate(-50%,16px);background:#1d2331;color:#fff;font-size:12.5px;
+  padding:9px 18px;border-radius:10px;opacity:0;pointer-events:none;transition:.24s;z-index:99}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+
+@media(max-width:1000px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.subjects{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:860px){
+  .app{padding:14px 13px 60px}.topbar-inner{padding:9px 13px;gap:8px}.brand p{display:none}
+  .detail-head{padding:13px 15px}.head-actions{margin-left:0;width:100%}.head-actions .btn{flex:1}
+  .toolbar .grow{display:none}.search{width:100%}.table-wrap{max-height:none}
+  .stats{gap:9px}
+}
+@media print{
+  body *{visibility:hidden}
+  #modalBody,#modalBody *{visibility:visible}
+  #modalBody{position:absolute;left:0;top:0;width:100%}
+}
+</style>
+</head>
+<body>
+
+<div id="root"></div>
+<div class="toast" id="toast"></div>
+<div id="overlay"></div>
+
+<script>
+/* ============================================================
+   状态
+   ============================================================ */
+const SUBJECTS = [
+  {key:"chinese", name:"语文", color:"#cf5f45", bg:"#fdeee9"},
+  {key:"math",    name:"数学", color:"#3f7fd9", bg:"#eaf2fd"},
+  {key:"english", name:"英语", color:"#7b5cd6", bg:"#f0ecfd"},
+  {key:"physics", name:"物理", color:"#2f9e8f", bg:"#e8f7f4"}
+];
+const $root = document.getElementById("root");
+const $ov = document.getElementById("overlay");
+
+const S = {
+  me: null,
+  boot: null,
+  week: null,
+  todayWeek: null,
+  weekData: null,
+  view: "mine",          // mine | class
+  entry: null,           // 自己的 payload
+  entryMeta: null,
+  dirty: false,
+  saving: false,
+  savedAt: null,
+  filter: "all",
+  search: "",
+  panel: null,           // 点评面板 {no,name,payload,comments}
+  menu: false,
+  pwList: null
+};
+
+const esc = s => String(s==null?"":s).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad = n => String(n).padStart(2,"0");
+
+function ymd(d){ return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()); }
+function parseYmd(s){ const [y,m,d]=s.split("-").map(Number); return new Date(y,m-1,d); }
+function mondayOf(date){ const d=new Date(date); const w=(d.getDay()+6)%7; d.setDate(d.getDate()-w); d.setHours(0,0,0,0); return d; }
+function curMondayKey(){ return ymd(mondayOf(new Date())); }
+function shiftKey(k,n){ const d=parseYmd(k); d.setDate(d.getDate()+n*7); return ymd(d); }
+function todayWeekKey(){ return S.todayWeek || curMondayKey(); }
+function weekLabel(k){
+  const a=parseYmd(k).getTime(), b=parseYmd(todayWeekKey()).getTime();
+  const o=Math.round((a-b)/6048e5);
+  if(o===0) return "本周"; if(o===-1) return "上周"; return (o<0?Math.abs(o)+"周前":o+"周后");
+}
+function rangeText(k){ const s=parseYmd(k), e=new Date(s); e.setDate(s.getDate()+6);
+  return (s.getMonth()+1)+"/"+s.getDate()+" – "+(e.getMonth()+1)+"/"+e.getDate(); }
+function fmtTime(ts){
+  if(!ts) return "还没填写";
+  const d=new Date(ts), now=new Date();
+  if(ymd(d)===ymd(now)) return "今天 "+pad(d.getHours())+":"+pad(d.getMinutes());
+  return (d.getMonth()+1)+"月"+d.getDate()+"日 "+pad(d.getHours())+":"+pad(d.getMinutes());
+}
+function toast(msg){
+  const el=document.getElementById("toast");
+  el.textContent=msg; el.classList.add("on");
+  clearTimeout(window.__tt); window.__tt=setTimeout(()=>el.classList.remove("on"),1800);
+}
+
+/* ============================================================
+   接口
+   ============================================================ */
+async function api(path, opt={}){
+  const res = await fetch(path, {
+    method: opt.method || "GET",
+    headers: opt.body ? {"Content-Type":"application/json"} : undefined,
+    body: opt.body ? JSON.stringify(opt.body) : undefined,
+    credentials: "same-origin"
+  });
+  let data = null;
+  try { data = await res.json(); } catch(e){ data = {ok:false, error:"服务器返回异常"}; }
+  if(res.status === 401 && !opt.silent401){
+    S.me = null; renderLogin(); throw new Error("未登录");
+  }
+  if(!res.ok || data.ok === false){
+    throw new Error((data && data.error) || "请求失败");
+  }
+  return data;
+}
+
+/* ============================================================
+   登录
+   ============================================================ */
+function renderLogin(msg){
+  S.me = null;
+  $ov.innerHTML = "";
+  document.body.classList.remove("app-on");
+  $root.innerHTML = `
+  <div class="login-wrap">
+    <div class="login-card">
+      <div class="login-logo">初</div>
+      <h1>每周提升记录</h1>
+      <p class="sub">初二 · 语文 / 数学 / 英语 / 物理</p>
+      <div id="loginErr" class="login-err hidden"></div>
+      <form id="loginForm">
+        <div class="field">
+          <label>学号 或 姓名</label>
+          <input id="lgLogin" autocomplete="username" placeholder="例如 281740" autocapitalize="off">
+        </div>
+        <div class="field">
+          <label>密码</label>
+          <input id="lgPass" type="password" autocomplete="current-password" placeholder="首次登录用老师发的初始密码">
+        </div>
+        <button class="btn primary block" type="submit" id="lgBtn">登录</button>
+      </form>
+      <p class="login-tip">登录后会一直保持，不用每次重新输入。<br>忘了密码找老师重置。</p>
+    </div>
+  </div>`;
+
+  document.getElementById("loginForm").addEventListener("submit", async e=>{
+    e.preventDefault();
+    const login = document.getElementById("lgLogin").value.trim();
+    const password = document.getElementById("lgPass").value;
+    const err = document.getElementById("loginErr");
+    const btn = document.getElementById("lgBtn");
+    err.classList.add("hidden");
+    btn.disabled = true; btn.textContent = "登录中…";
+    try{
+      const r = await api("/api/login", {method:"POST", body:{login, password}});
+      if(r.needAdminAs){ btn.disabled=false; btn.textContent="登录"; showAdminChoose(password, r.admins); return; }
+      S.me = r.me;
+      try{ const me2 = await api("/api/me"); S.todayWeek = me2.week.key; }catch(e){}
+      await enterApp();
+    }catch(ex){
+      err.textContent = ex.message; err.classList.remove("hidden");
+      btn.disabled=false; btn.textContent="登录";
+    }
+  });
+  if(msg) { const err=document.getElementById("loginErr"); err.textContent=msg; err.classList.remove("hidden"); }
+}
+
+function showAdminChoose(password, admins){
+  $ov.innerHTML = `
+  <div class="mask center">
+    <div class="modal" style="max-width:420px">
+      <div class="modal-head"><h3>管理员模式</h3></div>
+      <div class="modal-body">
+        <p>口令正确。请选择你是哪位 —— 这一步是为了让操作日志能记清是谁改的。</p>
+        <div class="choose">
+          ${admins.map(a=>`<button data-as="${esc(a.no)}"><b>${esc(a.name)}</b><span>${esc(a.no)}</span></button>`).join("")}
+        </div>
+      </div>
+      <div class="modal-foot"><button class="btn" id="adminCancel">取消</button></div>
+    </div>
+  </div>`;
+  $ov.querySelectorAll("[data-as]").forEach(b=>{
+    b.addEventListener("click", async ()=>{
+      try{
+        const r = await api("/api/login/admin", {method:"POST", body:{password, as:b.dataset.as}});
+        $ov.innerHTML="";
+        S.me = r.me;
+        await enterApp();
+      }catch(ex){ toast(ex.message); }
+    });
+  });
+  document.getElementById("adminCancel").addEventListener("click", ()=>{ $ov.innerHTML=""; });
+}
+
+/* ============================================================
+   进入应用
+   ============================================================ */
+async function enterApp(){
+  S.todayWeek = (S.boot && S.boot.week && S.boot.week.key) || curMondayKey();
+  S.week = S.todayWeek;
+  document.body.classList.add("app-on");
+  renderShell();
+  await loadWeek();
+  renderView();
+  // 只有学生首次登录会提示改密码；老师和管理员不打断（顶部有提示条）
+  if(S.me.mustChange && S.me.role==="student" && !S.me.isAdmin) openChangePassword(true);
+}
+
+async function loadWeek(){
+  const d = await api("/api/week?week="+encodeURIComponent(S.week));
+  S.weekData = d;
+  if(isStudent() && S.view === "mine"){
+    const e = await api("/api/entry/"+encodeURIComponent(S.me.no)+"?week="+encodeURIComponent(S.week));
+    S.entry = e.payload;
+    S.entryMeta = e;
+    S.savedAt = e.updatedAt;
+  }
+}
+
+const isStudent = () => S.me && S.me.role === "student" && !S.me.isAdmin;
+const isStaff = () => S.me && (S.me.isTeacher || S.me.isAdmin);
+function roleText(){ return S.me.isAdmin ? "管理员" : (S.me.isTeacher ? "老师" : "学生"); }
+
+/* ============================================================
+   外壳
+   ============================================================ */
+function renderShell(){
+  const wk = S.week;
+  const canPrev = S.me.isStudent ? weekLabel(wk) !== "上周" : true;
+  const canNext = weekLabel(wk) !== "本周";
+
+  $root.innerHTML = `
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="logo">初</div>
+        <div>
+          <h1>每周提升记录</h1>
+          <p>初二 · 四科 · ${esc(roleText())}</p>
+        </div>
+      </div>
+      <div class="week-switch">
+        <button id="wkPrev" title="上一周" ${canPrev?"":"disabled"}>‹</button>
+        <div class="week-info"><b>${weekLabel(wk)}</b><span>${rangeText(wk)}</span></div>
+        <button id="wkNext" title="下一周" ${canNext?"":"disabled"}>›</button>
+      </div>
+      ${isStudent() ? `<div class="tabs">
+        <button data-view="mine" class="${S.view==="mine"?"on":""}">我的本周</button>
+        <button data-view="class" class="${S.view==="class"?"on":""}">班级</button>
+      </div>` : `<div class="tabs"><button class="on">班级总览</button></div>`}
+      <div class="who">
+        <button class="who-btn" id="whoBtn">
+          <div class="avatar">${esc((S.me.displayName||"?").slice(0,1))}</div>
+          <div>
+            <div class="who-name">${esc(S.me.displayName)}</div>
+            <div class="who-role">${esc(S.me.isAdmin ? "管理员 · "+S.me.adminAs.no : (S.me.isTeacher ? "老师" : S.me.no))}</div>
+          </div>
+        </button>
+        <div class="menu ${S.menu?"on":""}" id="whoMenu">
+          <button data-act="pw">修改密码</button>
+          <button data-act="refresh">刷新数据</button>
+          <div class="sep"></div>
+          <button class="danger" data-act="logout">退出登录</button>
+        </div>
+      </div>
+    </div>
+  </header>
+  <main class="app" id="main"></main>`;
+
+  document.getElementById("wkPrev").addEventListener("click", ()=>moveWeek(-1));
+  document.getElementById("wkNext").addEventListener("click", ()=>moveWeek(1));
+  document.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click", ()=>{
+    const v=b.dataset.view;
+    if(v==="mine"){ goMine(); return; }
+    goClass();
+  }));
+  document.getElementById("whoBtn").addEventListener("click", (e)=>{
+    e.stopPropagation();
+    S.menu=!S.menu;
+    document.getElementById("whoMenu").classList.toggle("on", S.menu);
+  });
+  document.querySelectorAll("#whoMenu [data-act]").forEach(b=>{
+    b.addEventListener("click", ()=>{
+      const a=b.dataset.act;
+      if(a==="logout") logout();
+      if(a==="pw") openChangePassword(false);
+      if(a==="refresh") location.reload();
+    });
+  });
+}
+
+async function moveWeek(dir){
+  const next = shiftKey(S.week, dir);
+  if(S.me.isStudent && !["本周","上周"].includes(weekLabel(next))) return;
+  if(S.me.isStudent && weekLabel(next)==="本周" && dir===1 && weekLabel(S.week)==="本周") return;
+  S.week = next;
+  try{
+    await loadWeek();
+    renderShell(); renderView();
+  }catch(e){ toast(e.message); }
+}
+
+async function logout(){
+  try{ await api("/api/logout", {method:"POST", silent401:true}); }catch(e){}
+  S.me=null; S.entry=null; S.weekData=null; S.panel=null;
+  $ov.innerHTML="";
+  renderLogin();
+}
+
+/* ============================================================
+   视图分发
+   ============================================================ */
+function renderView(){
+  const main = document.getElementById("main");
+  if(!main) return;
+  if(isStudent() && S.view==="mine") main.innerHTML = viewMine();
+  else main.innerHTML = viewClass();
+
+  if(isStudent() && S.view==="mine") bindMine();
+  bindClass();
+  bindIdbar();
+}
+
+function idbar(){
+  const lock = S.weekData && S.weekData.week.locked;
+  const editable = S.weekData && S.weekData.canEdit;
+  let badge = "";
+  if(lock) badge = `<span class="badge lock">本周已锁定</span>`;
+  else if(!editable) badge = `<span class="badge">只读</span>`;
+  else badge = `<span class="badge ok">可填写</span>`;
+  return `<div class="idbar">
+    <span>当前身份：<b>${esc(S.me.displayName)}</b> ${S.me.isAdmin?`<span class="badge">代理 ${esc(S.me.adminAs.no)}</span>`:`<span class="badge">${esc(S.me.isTeacher?"老师":S.me.no)}</span>`}</span>
+    <span class="spacer"></span>
+    ${(S.me.mustChange && !S.me.isAdmin)?`<span class="badge warn">还在用初始密码</span>`:""}
+    ${badge}
+    <button class="btn sm" id="idSwitch">不是我？切换</button>
+  </div>`;
+}
+function bindIdbar(){
+  const b=document.getElementById("idSwitch");
+  if(b) b.addEventListener("click", logout);
+}
+
+/* ============================================================
+   学生：我的本周
+   ============================================================ */
+function viewMine(){
+  if(!S.entry) return `<div class="empty-state">正在读取…</div>`;
+  const st = statsOf(S.entry);
+  const meta = S.entryMeta || {};
+  const canEdit = !!meta.canEdit;
+  const comments = meta.comments || [];
+  const pct = st.total ? Math.round(st.done/st.total*100) : 0;
+
+  return `
+  ${idbar()}
+  <div class="detail-head">
+    <div>
+      <h2>${esc(S.me.name)}<span class="stuno">${esc(S.me.no)}</span></h2>
+      <p class="sub">本周写了 <b>${st.total}</b> 条 · 完成 <b>${st.done}</b> 条 · <span id="savedTip">${S.savedAt?("已保存 "+fmtTime(S.savedAt)):"还没填写"}</span></p>
+    </div>
+    <div class="head-actions">
+      <button class="btn" id="copyMine">复制我这周</button>
+      <button class="btn primary" id="saveNow" ${canEdit?"":"disabled"}>保存</button>
+    </div>
+  </div>
+  <div class="bar" style="margin:-6px 2px 14px"><i style="width:${pct}%" id="progBar"></i></div>
+  ${comments.length?`<div class="comment-box">
+    ${comments.map(c=>`<p><b>${esc(c.author)}：</b>${esc(c.body)}</p>`).join("")}
+  </div>`:""}
+  ${!canEdit ? `<p class="foot-note" style="text-align:left;margin:0 0 12px">${S.weekData.week.locked?"这一周已经被老师锁定，可以看，不能改。":"这一周已经过去，只能查看。"}</p>`:""}
+  <div class="subjects ${canEdit?"":"readonly"}">
+    ${SUBJECTS.map(s=>subjectCard(s, canEdit)).join("")}
+  </div>
+  <p class="foot-note">别人只能看到你「哪一科设为重点」和「完成几条」，看不到你写的具体内容。</p>`;
+}
+
+function subjectCard(s, canEdit){
+  const sub = (S.entry && S.entry[s.key]) || {focus:false, items:[], note:""};
+  const done = sub.items.filter(i=>i.done).length;
+  return `
+  <div class="subject-card" data-card="${s.key}" style="--sc:${s.color};--sb:${s.bg}">
+    <div class="sc-head">
+      <h3>${s.name}</h3>
+      <span class="sc-meta">${sub.items.length?done+"/"+sub.items.length+" 完成":""}</span>
+      <button class="focus-chip ${sub.focus?"on":""}" data-act="focus" data-k="${s.key}" ${canEdit?"":"disabled"}>${sub.focus?"本周重点":"设为重点"}</button>
+    </div>
+    <div class="items">
+      ${sub.items.length ? sub.items.map((it,i)=>`
+        <div class="item ${it.done?"done":""}" data-idx="${i}">
+          <input type="checkbox" data-act="done" data-k="${s.key}" data-idx="${i}" ${it.done?"checked":""} ${canEdit?"":"disabled"}>
+          <span class="item-text">${esc(it.text)}</span>
+          ${canEdit?`<button class="del" data-act="del" data-k="${s.key}" data-idx="${i}">×</button>`:""}
+        </div>`).join("") : `<p class="empty-hint">这一科这周打算做点什么？</p>`}
+    </div>
+    ${canEdit?`<div class="add-row">
+      <input class="add-input" data-k="${s.key}" placeholder="加一条具体行动，如「背《岳阳楼记》3–4 段」">
+      <button class="add-btn" data-act="add" data-k="${s.key}">添加</button>
+    </div>`:""}
+    <textarea class="note" data-k="${s.key}" placeholder="一句话小结：做得怎么样 / 卡在哪里" ${canEdit?"":"readonly"}>${esc(sub.note)}</textarea>
+  </div>`;
+}
+
+function statsOf(p){
+  let total=0, done=0, focus=0; const per={};
+  SUBJECTS.forEach(s=>{
+    const sub=(p&&p[s.key])||{}; const items=Array.isArray(sub.items)?sub.items:[];
+    const d=items.filter(i=>i.done).length;
+    per[s.key]={total:items.length,done:d,focus:!!sub.focus};
+    total+=items.length; done+=d; if(sub.focus) focus++;
+  });
+  return {total,done,focus,per};
+}
+
+function bindMine(){
+  const main=document.getElementById("main");
+  if(!main || main.dataset.bound==="1") return;
+  main.dataset.bound="1";
+
+  main.addEventListener("click", e=>{
+    const el=e.target.closest("[data-act]"); if(!el) return;
+    const act=el.dataset.act, k=el.dataset.k;
+    if(act==="add"){
+      const input=el.closest(".add-row").querySelector(".add-input");
+      const text=input.value.trim(); if(!text){input.focus();return;}
+      S.entry[k].items.push({text, done:false});
+      input.value="";
+      afterEdit(k);
+      return;
+    }
+    if(act==="del"){
+      S.entry[k].items.splice(Number(el.dataset.idx),1);
+      afterEdit(k);
+      return;
+    }
+    if(act==="focus"){
+      S.entry[k].focus=!S.entry[k].focus;
+      afterEdit(k);
+      return;
+    }
+  });
+
+  main.addEventListener("change", e=>{
+    const cb=e.target.closest('input[data-act="done"]'); if(!cb) return;
+    const k=cb.dataset.k, i=Number(cb.dataset.idx);
+    S.entry[k].items[i].done=cb.checked;
+    afterEdit(k);
+  });
+
+  main.addEventListener("keydown", e=>{
+    if(e.key!=="Enter") return;
+    const input=e.target.closest(".add-input"); if(!input) return;
+    e.preventDefault();
+    input.closest(".add-row").querySelector(".add-btn").click();
+  });
+
+  main.addEventListener("input", e=>{
+    const t=e.target;
+    if(t.classList.contains("note")){ S.entry[t.dataset.k].note=t.value; scheduleSave(); }
+    if(t.classList.contains("add-input")) return;
+  });
+
+  const saveBtn=document.getElementById("saveNow");
+  if(saveBtn) saveBtn.addEventListener("click", ()=>saveNow(true));
+  const copyBtn=document.getElementById("copyMine");
+  if(copyBtn) copyBtn.addEventListener("click", ()=>{
+    const t=SUBJECTS.map(s=>{
+      const sub=S.entry[s.key];
+      const lines=[`【${s.name}】${sub.focus?"★重点":""}`].concat(sub.items.map(i=>(i.done?"✔ ":"· ")+i.text));
+      if((sub.note||"").trim()) lines.push("小结："+sub.note.trim());
+      return lines.join("\n");
+    }).join("\n\n");
+    copyText(`第 ${rangeText(S.week)} 周\n`+t, "已复制，可以粘到班群或日记里");
+  });
+}
+
+function afterEdit(k){
+  const card=document.querySelector(`.subject-card[data-card="${k}"]`);
+  if(!card) return;
+  // 重画这一张卡（保住输入焦点由下面处理）
+  const canEdit = !!(S.entryMeta && S.entryMeta.canEdit);
+  const wrapper=document.createElement("div");
+  wrapper.innerHTML=subjectCard(SUBJECTS.find(s=>s.key===k), canEdit);
+  card.replaceWith(wrapper.firstElementChild);
+  refreshMineHead();
+  scheduleSave();
+}
+
+function refreshMineHead(){
+  const st=statsOf(S.entry);
+  const bar=document.getElementById("progBar");
+  if(bar) bar.style.width=(st.total?Math.round(st.done/st.total*100):0)+"%";
+  const sub=document.querySelector(".detail-head .sub");
+  if(sub && S.entryMeta){
+    sub.innerHTML=`本周写了 <b>${st.total}</b> 条 · 完成 <b>${st.done}</b> 条 · <span id="savedTip">${S.saving?"保存中…":(S.savedAt?("已保存 "+fmtTime(S.savedAt)):"还没填写")}</span>`;
+  }
+}
+
+let saveTimer=null;
+function scheduleSave(){
+  clearTimeout(saveTimer);
+  saveTimer=setTimeout(()=>saveNow(false), 700);
+}
+
+async function saveNow(manual){
+  if(!S.entry || !S.entryMeta || !S.entryMeta.canEdit) { if(manual) toast("这一周不能修改"); return; }
+  clearTimeout(saveTimer);
+  S.saving=true; refreshMineHead();
+  try{
+    await api("/api/entry/"+encodeURIComponent(S.me.no)+"?week="+encodeURIComponent(S.week),
+      {method:"PUT", body:{payload:S.entry}});
+    S.savedAt=new Date().toISOString();
+    if(manual) toast("已保存");
+  }catch(e){
+    toast(e.message);
+  }finally{
+    S.saving=false; refreshMineHead();
+  }
+}
+
+/* ============================================================
+   学生：班级（公开层）
+   ============================================================ */
+function viewClass(){
+  const d=S.weekData;
+  if(!d) return `<div class="empty-state">正在读取…</div>`;
+  const st=d.stats;
+  const filledPct = st.students ? Math.round(st.filled/st.students*100) : 0;
+  const donePct = st.totalItems ? Math.round(st.totalDone/st.totalItems*100) : 0;
+  const focusMap={}; SUBJECTS.forEach(s=>focusMap[s.key]=d.students.filter(x=>x.subjects[s.key]&&x.subjects[s.key].focus).length);
+
+  let list=d.students.slice();
+  const kw=S.search.trim().toLowerCase();
+  if(kw) list=list.filter(x=>x.no.includes(kw)||x.name.toLowerCase().includes(kw));
+  if(S.filter==="filled") list=list.filter(x=>x.filled);
+  if(S.filter==="empty") list=list.filter(x=>!x.filled);
+  if(S.filter==="focus") list=list.filter(x=>x.focusCount>0);
+  if(S.filter==="mine" && isStudent()) list=list.filter(x=>x.isSelf);
+
+  const staffView = isStaff();
+
+  return `
+  ${idbar()}
+  <div class="stats">
+    <div class="stat"><span class="k">本周填写率</span>
+      <div class="v">${st.filled}<small>/ ${st.students} 人</small></div>
+      <div class="bar"><i style="width:${filledPct}%"></i></div>
+      <div class="foot">还有 ${st.students-st.filled} 人没填</div>
+    </div>
+    <div class="stat"><span class="k">行动项完成</span>
+      <div class="v">${st.totalDone}<small>/ ${st.totalItems} 条</small></div>
+      <div class="bar"><i style="width:${donePct}%"></i></div>
+      <div class="foot">平均 ${(st.totalItems/st.students).toFixed(1)} 条/人</div>
+    </div>
+    <div class="stat"><span class="k">设为本周重点</span>
+      <div class="v">${SUBJECTS.reduce((a,s)=>a+focusMap[s.key],0)}<small>次</small></div>
+      <div class="foot">${SUBJECTS.map(s=>s.name+" "+focusMap[s.key]).join(" · ")}</div>
+    </div>
+    <div class="stat"><span class="k">待填写</span>
+      <div class="v">${st.students-st.filled}<small>人</small></div>
+      <div class="foot">${d.week.locked?"本周已锁定":"学生可自行补填"}</div>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <div class="chips">
+      <button class="chip ${S.filter==="all"?"on":""}" data-filter="all">全部</button>
+      <button class="chip ${S.filter==="filled"?"on":""}" data-filter="filled">已填写</button>
+      <button class="chip ${S.filter==="empty"?"on":""}" data-filter="empty">未填写</button>
+      <button class="chip ${S.filter==="focus"?"on":""}" data-filter="focus">有重点</button>
+    </div>
+    <div class="grow"></div>
+    ${staffView?`<input class="search" id="q" placeholder="搜索姓名 / 学号" value="${esc(S.search)}">
+      <button class="btn" data-staff="unfilled">复制未填名单</button>
+      <button class="btn" data-staff="export">导出 CSV</button>
+      <button class="btn" data-staff="more">···</button>`:``}
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr>
+        <th>姓名</th>
+        ${SUBJECTS.map(s=>`<th>${s.name}</th>`).join("")}
+        <th>本周进度</th><th>更新时间</th><th></th>
+      </tr></thead>
+      <tbody>
+      ${list.length? list.map(x=>`
+        <tr class="${x.isSelf?"self":""}" data-no="${esc(x.no)}">
+          <td class="name">${esc(x.name)}<em>${esc(x.no.slice(-2))}</em></td>
+          ${SUBJECTS.map(s=>{
+            const c=x.subjects[s.key]||{total:0,done:0,focus:false};
+            if(!c.total) return `<td><div class="cell"><span class="dot" style="background:${s.color};opacity:.22"></span><span class="txt none">—</span></div></td>`;
+            return `<td><div class="cell"><span class="dot" style="background:${s.color}"></span>
+              <span class="txt ${c.done===c.total?"done":""}">${c.done}/${c.total}</span>
+              ${c.focus?`<span class="star">★</span>`:""}</div></td>`;
+          }).join("")}
+          <td>${x.total?`<span style="font-variant-numeric:tabular-nums">${x.done}/${x.total}</span>`:`<span class="muted-cell">—</span>`}</td>
+          <td class="muted-cell">${x.updatedAt?fmtTime(x.updatedAt):"未填写"}</td>
+          <td><div class="row-actions">
+            ${staffView?`<button class="icon-btn ${x.hasComment?"has":""}" data-cmt="${esc(x.no)}" title="点评">✎</button>`:""}
+            ${x.isSelf?`<button class="btn sm" data-go="mine">去填写</button>`:""}
+          </div></td>
+        </tr>`).join(""):`<tr><td colspan="8"><div class="empty-state">没有符合条件的记录</div></td></tr>`}
+      </tbody>
+    </table>
+  </div>
+  <p class="foot-note">${staffView?"点姓名右侧的 ✎ 可以查看这一周的具体内容并写评语。":"只能看到别人的重点科目和完成进度，看不到具体内容。"}</p>`;
+}
+
+function bindClass(){
+  const main=document.getElementById("main");
+  if(!main) return;
+  document.querySelectorAll("[data-filter]").forEach(b=>b.addEventListener("click",()=>{
+    S.filter=b.dataset.filter; renderView();
+  }));
+  const q=document.getElementById("q");
+  if(q){
+    q.addEventListener("input", ()=>{
+      S.search=q.value;
+      clearTimeout(window.__qt);
+      window.__qt=setTimeout(()=>{ const v=S.search; renderView(); const el=document.getElementById("q"); if(el){el.focus(); el.setSelectionRange(v.length,v.length);} },250);
+    });
+  }
+  document.querySelectorAll("[data-staff]").forEach(b=>b.addEventListener("click",()=>{
+    const a=b.dataset.staff;
+    if(a==="export") window.location.href="/api/export.csv?week="+encodeURIComponent(S.week);
+    if(a==="unfilled") copyUnfilled();
+    if(a==="more") openMoreMenu();
+  }));
+  document.querySelectorAll("[data-cmt]").forEach(b=>b.addEventListener("click",e=>{
+    e.stopPropagation(); openComment(b.dataset.cmt);
+  }));
+  document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>{
+    goMine();
+  }));
+}
+
+async function goClass(){
+  S.view="class";
+  renderShell();
+  try{ await loadWeek(); }catch(e){ toast(e.message); }
+  renderView();
+}
+
+async function goMine(){
+  S.view="mine";
+  renderShell();
+  try{ await loadWeek(); }catch(e){ toast(e.message); }
+  renderView();
+}
+
+async function copyUnfilled(){
+  try{
+    const d=await api("/api/unfilled?week="+encodeURIComponent(S.week));
+    copyText(d.text, d.count? `已复制 ${d.count} 人的未填名单`:"全班都填了");
+  }catch(e){ toast(e.message); }
+}
+
+function copyText(text, okMsg){
+  if(navigator.clipboard && window.isSecureContext){
+    navigator.clipboard.writeText(text).then(()=>toast(okMsg||"已复制")).catch(()=>fallbackCopy(text,okMsg));
+  } else fallbackCopy(text,okMsg);
+}
+function fallbackCopy(text, okMsg){
+  const ta=document.createElement("textarea");
+  ta.value=text; ta.style.position="fixed"; ta.style.opacity="0";
+  document.body.appendChild(ta); ta.select();
+  try{ document.execCommand("copy"); toast(okMsg||"已复制"); }
+  catch(e){ toast("复制失败，请手动选择"); }
+  ta.remove();
+}
+
+/* ============================================================
+   老师：点评面板
+   ============================================================ */
+async function openComment(no){
+  $ov.innerHTML=`<div class="mask"><div class="panel">
+    <div class="panel-head"><h3>正在读取…</h3></div></div></div>`;
+  try{
+    const d=await api("/api/entry/"+encodeURIComponent(no)+"?week="+encodeURIComponent(S.week));
+    S.panel={no, data:d};
+    renderPanel();
+  }catch(e){
+    $ov.innerHTML="";
+    toast(e.message);
+  }
+}
+
+function renderPanel(){
+  const {no,data}=S.panel;
+  const p=data.payload;
+  $ov.innerHTML=`<div class="mask" id="panelMask"><div class="panel">
+    <div class="panel-head">
+      <h3>${esc(data.student.name)}</h3><span class="stuno">${esc(no)}</span>
+      <button class="btn sm" id="panelClose">关闭</button>
+    </div>
+    <div class="panel-body">
+      <p style="font-size:11.5px;color:var(--muted);margin-bottom:10px">
+        ${data.updatedAt?("更新于 "+fmtTime(data.updatedAt)):"这一周还没填"} · ${rangeText(S.week)}
+      </p>
+      ${SUBJECTS.map(s=>{
+        const sub=p[s.key]||{items:[],note:""};
+        if(!sub.items.length && !(sub.note||"").trim()) return "";
+        return `<div class="mini-subject">
+          <h4><i style="background:${s.color}"></i>${s.name}${sub.focus?" ★":""}</h4>
+          ${sub.items.map(i=>`<div class="li ${i.done?"s":""}">${i.done?"✔":"·"} ${esc(i.text)}</div>`).join("")}
+          ${(sub.note||"").trim()?`<div class="nt">小结：${esc(sub.note)}</div>`:""}
+        </div>`;
+      }).join("") || `<div class="empty-state" style="padding:26px 0">这一周还没有内容</div>`}
+      <h4 style="margin:18px 0 6px;font-size:12.5px">历史评语</h4>
+      ${data.comments.length? data.comments.map(c=>`<div class="cmt"><div class="meta">${esc(c.author)} · ${fmtTime(c.created_at)}</div>${esc(c.body)}</div>`).join("")
+        : `<p style="font-size:12px;color:var(--muted)">这一周还没写过评语</p>`}
+    </div>
+    <div class="panel-foot">
+      <textarea id="cmtInput" placeholder="写一句给 ${esc(data.student.name)} 的话，会显示在他自己那一页"></textarea>
+      <button class="btn primary" id="cmtSend">发送</button>
+    </div>
+  </div></div>`;
+
+  document.getElementById("panelClose").addEventListener("click",()=>{ $ov.innerHTML=""; S.panel=null; });
+  document.getElementById("panelMask").addEventListener("click",e=>{
+    if(e.target.id==="panelMask"){ $ov.innerHTML=""; S.panel=null; }
+  });
+  const send=document.getElementById("cmtSend");
+  send.addEventListener("click", async ()=>{
+    const body=document.getElementById("cmtInput").value.trim();
+    if(!body){ toast("先写点什么"); return; }
+    send.disabled=true;
+    try{
+      await api("/api/comment",{method:"POST", body:{no:S.panel.no, week:S.week, body}});
+      toast("评语已发送");
+      await openComment(S.panel.no);
+      await refreshWeekData();
+    }catch(e){ toast(e.message); }
+    send.disabled=false;
+  });
+}
+
+async function refreshWeekData(){
+  try{
+    const d=await api("/api/week?week="+encodeURIComponent(S.week));
+    S.weekData=d;
+    renderView();
+  }catch(e){}
+}
+
+/* ============================================================
+   菜单 / 弹窗
+   ============================================================ */
+function openMoreMenu(){
+  const admin=S.me.isAdmin;
+  $ov.innerHTML=`<div class="mask center" id="m1"><div class="modal" style="max-width:380px">
+    <div class="modal-head"><h3>更多操作</h3><button class="btn sm" id="m1close">关闭</button></div>
+    <div class="modal-body" style="display:flex;flex-direction:column;gap:8px">
+      <button class="btn" data-m="lock">${S.weekData.week.locked?"解锁本周":"锁定本周"}</button>
+      <button class="btn" data-m="commentlist">查看本周全部评语</button>
+      ${admin?`<div class="sep" style="height:1px;background:var(--line);margin:6px 0"></div>
+      <button class="btn" data-m="issue">生成全班密码清单</button>
+      <button class="btn" data-m="reset">重置某个学生的密码</button>
+      <button class="btn" data-m="teacher">重置老师密码</button>
+      <button class="btn" data-m="audit">操作日志</button>`:``}
+    </div>
+  </div></div>`;
+  document.getElementById("m1close").addEventListener("click",()=>$ov.innerHTML="");
+  $ov.querySelectorAll("[data-m]").forEach(b=>b.addEventListener("click",()=>{
+    const a=b.dataset.m;
+    if(a==="lock") toggleLock();
+    if(a==="issue") issuePasswords();
+    if(a==="reset") openResetOne();
+    if(a==="teacher") resetTeacher();
+    if(a==="audit") openAudit();
+    if(a==="commentlist") openCommentList();
+  }));
+}
+
+async function toggleLock(){
+  const locked=!S.weekData.week.locked;
+  if(!confirm(locked?"锁定后全班这一周都不能再修改，确定？":"确定解锁这一周？")) return;
+  try{
+    await api("/api/admin/lock-week",{method:"POST", body:{week:S.week, locked}});
+    $ov.innerHTML="";
+    toast(locked?"已锁定":"已解锁");
+    await refreshWeekData();
+    renderShell();
+  }catch(e){ toast(e.message); }
+}
+
+function openChangePassword(force){
+  $ov.innerHTML=`<div class="mask center" id="m2"><div class="modal" style="max-width:420px">
+    <div class="modal-head"><h3>${force?"先改一下密码":"修改密码"}</h3>${force?"":`<button class="btn sm" id="m2x">关闭</button>`}</div>
+    <div class="modal-body">
+      ${force?`<p style="margin-bottom:12px">你现在用的还是初始密码。为了不让别人用你的号乱填，改一个只有你知道的。</p>`:""}
+      <div class="field"><label>原密码</label><input id="oldPw" type="password"></div>
+      <div class="field"><label>新密码（至少 6 位）</label><input id="newPw" type="password"></div>
+      <div class="field"><label>再输一次</label><input id="newPw2" type="password"></div>
+    </div>
+    <div class="modal-foot">
+      ${force?`<button class="btn" id="m2later">稍后再说</button>`:""}
+      <button class="btn primary" id="m2ok">确定</button>
+    </div>
+  </div></div>`;
+  const close=()=>{ $ov.innerHTML=""; renderView(); };
+  const x=document.getElementById("m2x"); if(x) x.addEventListener("click",close);
+  const later=document.getElementById("m2later"); if(later) later.addEventListener("click",close);
+  document.getElementById("m2ok").addEventListener("click", async ()=>{
+    const o=document.getElementById("oldPw").value, n=document.getElementById("newPw").value, n2=document.getElementById("newPw2").value;
+    if(n!==n2) return toast("两次输入不一样");
+    if(n.length<6) return toast("新密码至少 6 位");
+    try{
+      await api("/api/password",{method:"POST", body:{old:o, new:n}});
+      S.me.mustChange=false;
+      close(); toast("密码已修改");
+    }catch(e){ toast(e.message); }
+  });
+}
+
+function openResetOne(){
+  $ov.innerHTML=`<div class="mask center" id="m3"><div class="modal" style="max-width:400px">
+    <div class="modal-head"><h3>重置某个学生的密码</h3><button class="btn sm" id="m3x">关闭</button></div>
+    <div class="modal-body">
+      <div class="field"><label>学号</label><input id="rsNo" placeholder="例如 281709"></div>
+      <p style="font-size:12px;color:var(--muted)">重置后他的旧密码作废，当前登录也会被踢下线。</p>
+    </div>
+    <div class="modal-foot"><button class="btn primary" id="m3ok">重置</button></div>
+  </div></div>`;
+  document.getElementById("m3x").addEventListener("click",()=>$ov.innerHTML="");
+  document.getElementById("m3ok").addEventListener("click", async ()=>{
+    const no=document.getElementById("rsNo").value.trim();
+    if(!no) return toast("填个学号");
+    try{
+      const r=await api("/api/admin/reset-password",{method:"POST", body:{no}});
+      $ov.innerHTML=`
+      <div class="mask center"><div class="modal" style="max-width:420px">
+        <div class="modal-head"><h3>新密码</h3></div>
+        <div class="modal-body">
+          <p>${esc(r.name)}（${esc(r.no)}）的新密码：</p>
+          <p style="font-size:26px;font-weight:700;letter-spacing:3px;font-family:ui-monospace,monospace;margin:14px 0">${esc(r.pretty)}</p>
+          <p style="font-size:12px;color:var(--muted)">只显示这一次，关掉就看不到了，请立刻记下来或复制。</p>
+        </div>
+        <div class="modal-foot">
+          <button class="btn" id="cpPw">复制</button>
+          <button class="btn primary" id="okPw">知道了</button>
+        </div>
+      </div></div>`;
+      document.getElementById("cpPw").addEventListener("click",()=>copyText(`${r.name} ${r.no} 密码：${r.pretty}`));
+      document.getElementById("okPw").addEventListener("click",()=>$ov.innerHTML="");
+    }catch(e){ toast(e.message); }
+  });
+}
+
+async function issuePasswords(){
+  $ov.innerHTML=`<div class="mask center" id="m4"><div class="modal" style="max-width:460px">
+    <div class="modal-head"><h3>生成全班密码清单</h3><button class="btn sm" id="m4x">关闭</button></div>
+    <div class="modal-body">
+      <p>这会为所有还没登录过的同学生成新密码，并让他们之前的登录失效。</p>
+      <p style="margin-top:8px;color:var(--warn)">密码只显示一次，生成后请马上打印或复制保存。</p>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" id="m4pending">只处理未登录过的</button>
+      <button class="btn danger" id="m4all">重置全班（谨慎）</button>
+    </div>
+  </div></div>`;
+  document.getElementById("m4x").addEventListener("click",()=>$ov.innerHTML="");
+  const run=async(scope)=>{
+    try{
+      const r=await api("/api/admin/issue-passwords",{method:"POST", body:{confirm:true, scope}});
+      showPasswordSheet(r.students, r.count);
+    }catch(e){ toast(e.message); }
+  };
+  document.getElementById("m4pending").addEventListener("click",()=>run("pending"));
+  document.getElementById("m4all").addEventListener("click",()=>{ if(confirm("会重置全班 55 人的密码，确定？")) run("all"); });
+}
+
+function showPasswordSheet(list, count){
+  const rows=list.map(s=>`<tr><td>${esc(s.no)}</td><td>${esc(s.name)}</td><td class="pw">${esc(s.pretty)}</td></tr>`).join("");
+  $ov.innerHTML=`<div class="mask center"><div class="modal" style="max-width:600px">
+    <div class="modal-head"><h3>密码清单（${count} 人）</h3><button class="btn sm" id="psX">关闭</button></div>
+    <div class="modal-body" id="modalBody">
+      <p style="font-size:12px;color:var(--danger)">关掉这个窗口就再也看不到这些密码了。请立刻打印，或复制到本机。</p>
+      <table class="pw-list"><thead><tr><th>学号</th><th>姓名</th><th>初始密码</th></tr></thead><tbody>${rows}</tbody></table>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" id="psCopy">复制全部</button>
+      <button class="btn" id="psPrint">打印</button>
+      <button class="btn primary" id="psDone">我已保存</button>
+    </div>
+  </div></div>`;
+  document.getElementById("psX").addEventListener("click",()=>$ov.innerHTML="");
+  document.getElementById("psDone").addEventListener("click",()=>$ov.innerHTML="");
+  document.getElementById("psPrint").addEventListener("click",()=>window.print());
+  document.getElementById("psCopy").addEventListener("click",()=>{
+    const text=list.map(s=>`${s.no} ${s.name} ${s.pretty}`).join("\n");
+    copyText(text, "已复制 "+list.length+" 条");
+  });
+}
+
+async function resetTeacher(){
+  if(!confirm("重置老师账号的密码？老师需要用新密码重新登录。")) return;
+  try{
+    const r=await api("/api/admin/reset-teacher",{method:"POST"});
+    $ov.innerHTML=`<div class="mask center"><div class="modal" style="max-width:420px">
+      <div class="modal-head"><h3>老师的新密码</h3></div>
+      <div class="modal-body">
+        <p>${esc(r.name)} 的新密码：</p>
+        <p style="font-size:24px;font-weight:700;letter-spacing:3px;font-family:ui-monospace,monospace;margin:14px 0">${esc(r.pretty)}</p>
+        <p style="font-size:12px;color:var(--muted)">只显示一次，请当面告诉老师。</p>
+      </div>
+      <div class="modal-foot"><button class="btn primary" id="tOk">知道了</button></div>
+    </div></div>`;
+    document.getElementById("tOk").addEventListener("click",()=>$ov.innerHTML="");
+  }catch(e){ toast(e.message); }
+}
+
+async function openAudit(){
+  try{
+    const d=await api("/api/admin/audit?limit=80");
+    const rows=d.logs.map(l=>`<div class="audit-row">
+      <span class="t">${fmtTime(l.ts)}</span>
+      <span class="a">${esc(l.actor_label)}</span>
+      <span>${esc(l.action)}</span>
+    </div>`).join("") || `<p style="font-size:12px;color:var(--muted)">暂无记录</p>`;
+    $ov.innerHTML=`<div class="mask center"><div class="modal">
+      <div class="modal-head"><h3>操作日志</h3><button class="btn sm" id="auX">关闭</button></div>
+      <div class="modal-body">${rows}</div>
+    </div></div>`;
+    document.getElementById("auX").addEventListener("click",()=>$ov.innerHTML="");
+  }catch(e){ toast(e.message); }
+}
+
+async function openCommentList(){
+  try{
+    const d=await api("/api/comments?week="+encodeURIComponent(S.week));
+    const rows=d.comments.map(c=>`<div class="cmt">
+      <div class="meta">${esc(c.name)}（${esc(c.no)}） · ${esc(c.author)} · ${fmtTime(c.created_at)}</div>
+      ${esc(c.body)}</div>`).join("") || `<p style="font-size:12px;color:var(--muted)">这一周还没写过评语</p>`;
+    $ov.innerHTML=`<div class="mask center"><div class="modal">
+      <div class="modal-head"><h3>本周评语</h3><button class="btn sm" id="clX">关闭</button></div>
+      <div class="modal-body">${rows}</div>
+    </div></div>`;
+    document.getElementById("clX").addEventListener("click",()=>$ov.innerHTML="");
+  }catch(e){ toast(e.message); }
+}
+
+/* ============================================================
+   启动
+   ============================================================ */
+// 点空白处收起右上角菜单
+document.addEventListener("click", e=>{
+  if(!S.menu) return;
+  if(e.target.closest(".who")) return;
+  S.menu=false;
+  const m=document.getElementById("whoMenu");
+  if(m) m.classList.remove("on");
+});
+
+(async function boot(){
+  try{
+    const d=await api("/api/me",{silent401:true});
+    S.me=d.me; S.boot=d; S.todayWeek=d.week.key;
+    await enterApp();
+  }catch(e){
+    renderLogin(e.message==="未登录"?"":e.message);
+  }
+})();
+</script>
+</body>
+</html>
