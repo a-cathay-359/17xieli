@@ -2,46 +2,62 @@
  * 初二 · 每周提升记录 —— 后端服务
  * 只依赖 express + pg，没有框架、没有 ORM，全部逻辑在这一个文件里。
  *
- * 启动：DATABASE_URL=... node index.js
+ * 启动：CLOUDBASE_API_KEY=... node index.js
  * 本地开发：SERVE_STATIC=1 node index.js  （会同时把 public/ 里的网页发出来）
  */
 
 const path = require("path");
 const express = require("express");
-const { Pool } = require("pg");
 
 const U = require("./lib/util");
 
 const PORT = Number(process.env.PORT || 8080);
 const SERVE_STATIC = process.env.SERVE_STATIC === "1";
-const DATABASE_URL = process.env.DATABASE_URL || "";
+const CLOUDBASE_API_KEY = process.env.CLOUDBASE_API_KEY || "";
+const RDB_URL = process.env.RDB_URL || `https://${process.env.TCB_ENV || ""}.api.tcloudbasegateway.com/v1/rdb/rest`;
 const ADMIN_NOS = (process.env.ADMIN_NOS || "281740,281724").split(",").map(s => s.trim()).filter(Boolean);
 const SESSION_DAYS = 400;                       // 登录态有效期（浏览器还会再截断一次）
 const COOKIE_MAX_AGE = SESSION_DAYS * 86400;    // 秒
 
-if (!DATABASE_URL) {
-  console.error("[启动失败] 没有设置环境变量 DATABASE_URL");
-  console.error("格式：postgresql://用户名:密码@内网地址:端口/postgres");
-  process.exit(1);
+if (!CLOUDBASE_API_KEY) {
+  console.error("[启动失败] 没有设置环境变量 CLOUDBASE_API_KEY");
 }
 
-// 连接串里的 sslmode 会被 pg 当成 verify-full，这里统一改成“要求 TLS 但不校验证书”
-const NEED_SSL = /sslmode=(require|verify-ca|verify-full)/.test(DATABASE_URL);
-const CLEAN_URL = DATABASE_URL.replace(/([?&])sslmode=[^&]*/g, "$1").replace(/[?&]$/, "");
-const ssl = NEED_SSL ? { rejectUnauthorized: false } : undefined;
-const pool = new Pool({
-  connectionString: CLEAN_URL,
-  ssl,
-  max: 5,                        // 小规格数据库不要开太多连接
-  idleTimeoutMillis: 30000,
-  connectionTimeoutMillis: 10000
-});
-pool.on("error", err => console.error("[pg] 空闲连接出错：", err.message));
+/* 数据访问：走 CloudBase 网关的 rdb(PostgREST) 接口，
+   用数据库里的 appq(q, args) 函数执行参数化 SQL，
+   对上层保持和 pg 的 pool.query(text, values) 完全一致的形状。 */
+async function query(text, values) {
+  const res = await fetch(`${RDB_URL}/rpc/appq`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${CLOUDBASE_API_KEY}` },
+    body: JSON.stringify({ q: String(text), args: values || [] })
+  });
+  const raw = await res.text();
+  let body = null;
+  try { body = JSON.parse(raw); } catch (e) { body = null; }
+  if (!res.ok || (body && body.code)) {
+    const msg = (body && (body.message || body.code)) || raw.slice(0, 200);
+    throw new Error(`SQL 执行失败：${msg}`);
+  }
+  return { rows: Array.isArray(body) ? body : [], rowCount: Array.isArray(body) ? body.length : 0 };
+}
+
+const pool = { query, end: async () => {}, on: () => {} };
 
 const app = express();
 app.set("trust proxy", true);
 app.use(express.json({ limit: "256kb" }));
 
+// 前端托管在静态站（和接口不同域名），需要跨域 + 允许带 cookie
+const ALLOW_ORIGINS = (process.env.ALLOW_ORIGINS || "").split(",").map(s => s.trim()).filter(Boolean);
+const CROSS_SITE = process.env.CROSS_SITE_COOKIE === "1";
+
+app.use((req, res, next) => {
+  // CORS 头由 CloudBase 网关统一加（vary: Origin，自动回显来源），
+  // 这里再写一遍会变成重复值导致浏览器拒绝，只处理预检。
+  if (req.method === "OPTIONS") return res.status(204).end();
+  next();
+});
 /* ==================== 小工具 ==================== */
 
 function parseCookies(header) {
@@ -56,18 +72,26 @@ function parseCookies(header) {
   return out;
 }
 
+// 跨站场景（Safari 拦第三方 cookie）用 Authorization 头兜底
+function bearer(req) {
+  const h = String(req.headers.authorization || "");
+  const m = h.match(/^Bearer\s+([A-Za-z0-9]+)$/i);
+  return m ? m[1] : "";
+}
+
 function isHttps(req) {
   return req.secure || String(req.headers["x-forwarded-proto"] || "").split(",")[0].trim() === "https";
 }
 
 function sessionCookie(token, req) {
-  const parts = [`sid=${token}`, "Path=/", "HttpOnly", "SameSite=Lax", `Max-Age=${COOKIE_MAX_AGE}`];
-  if (isHttps(req)) parts.push("Secure");
+  const parts = [`sid=${token}`, "Path=/", "HttpOnly",
+                 CROSS_SITE ? "SameSite=None" : "SameSite=Lax", `Max-Age=${COOKIE_MAX_AGE}`];
+  if (CROSS_SITE || isHttps(req)) parts.push("Secure");
   return parts.join("; ");
 }
 
 function clearCookie() {
-  return "sid=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0";
+  return `sid=; Path=/; HttpOnly; SameSite=${CROSS_SITE ? "None" : "Lax"}; Max-Age=0${CROSS_SITE ? "; Secure" : ""}`;
 }
 
 async function logAction(actor, action, opts = {}) {
@@ -120,7 +144,7 @@ function noteSuccess(key) { failMap.delete(key); }
 /* ==================== 身份 ==================== */
 
 async function currentUser(req) {
-  const token = parseCookies(req.headers.cookie).sid;
+  const token = parseCookies(req.headers.cookie).sid || bearer(req);
   if (!token) return null;
   const { rows } = await pool.query(
     `select s.token, s.expires_at, s.admin_as,
@@ -249,7 +273,7 @@ app.post("/api/login", async (req, res, next) => {
     res.setHeader("Set-Cookie", sessionCookie(token, req));
     const me = await currentUser(reqWithCookie(req, token));
     await logAction(me, "login", { detail: { login } });
-    res.json({ ok: true, me: meDto(me) });
+    res.json({ ok: true, me: meDto(me), token });
   } catch (e) { next(e); }
 });
 
@@ -312,7 +336,7 @@ app.post("/api/admin/exit", requireUser, async (req, res, next) => {
 
 app.post("/api/logout", async (req, res, next) => {
   try {
-    const token = parseCookies(req.headers.cookie).sid;
+    const token = parseCookies(req.headers.cookie).sid || bearer(req);
     if (token) await pool.query("delete from sessions where token = $1", [token]);
     res.setHeader("Set-Cookie", clearCookie());
     res.json({ ok: true });

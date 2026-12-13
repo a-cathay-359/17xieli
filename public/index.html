@@ -318,18 +318,28 @@ function toast(msg){
 /* ============================================================
    接口
    ============================================================ */
+const API_BASE = window.API_BASE || "";
+const TK_KEY = "xl_token";
+function getToken(){ try { return localStorage.getItem(TK_KEY) || ""; } catch(e){ return ""; } }
+function setToken(t){ try { t ? localStorage.setItem(TK_KEY,t) : localStorage.removeItem(TK_KEY); } catch(e){} }
+
 async function api(path, opt={}){
-  const res = await fetch(path, {
+  const headers = {};
+  if(opt.body) headers["Content-Type"] = "application/json";
+  const tk = getToken();
+  if(tk) headers["Authorization"] = "Bearer " + tk;
+  const res = await fetch(API_BASE + path, {
     method: opt.method || "GET",
-    headers: opt.body ? {"Content-Type":"application/json"} : undefined,
+    headers: headers,
     body: opt.body ? JSON.stringify(opt.body) : undefined,
-    credentials: "same-origin"
+    credentials: "include"
   });
   let data = null;
   try { data = await res.json(); } catch(e){ data = {ok:false, error:"服务器返回异常"}; }
+  if(data && data.token) setToken(data.token);
   const isLoginCall = String(path).indexOf("/api/login") === 0;
   if(res.status === 401 && !opt.silent401 && !isLoginCall){
-    S.me = null; renderLogin(); throw new Error("未登录");
+    setToken(""); S.me = null; renderLogin(); throw new Error("未登录");
   }
   if(!res.ok || data.ok === false){
     throw new Error((data && data.error) || "请求失败");
@@ -815,6 +825,24 @@ function viewClass(){
   <p class="foot-note">${staffView?"点姓名（或右侧 ✎）可以看这一周的具体内容并写评语。":"只能看到别人的重点科目和完成进度，看不到具体内容。"}</p>`;
 }
 
+
+/* 导出：带 token 取回，再触发下载（跨域时不能用 location.href） */
+async function downloadCsv(week){
+  try{
+    const headers = {};
+    const tk = getToken();
+    if(tk) headers["Authorization"] = "Bearer " + tk;
+    const res = await fetch(API_BASE + "/api/export.csv?week=" + encodeURIComponent(week), { headers, credentials: "include" });
+    if(!res.ok) throw new Error("导出失败");
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = "每周提升记录-" + week + ".csv";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url), 4000);
+  }catch(e){ toast("导出失败：" + e.message); }
+}
+
 function bindClass(){
   const main=document.getElementById("main");
   if(!main) return;
@@ -831,7 +859,7 @@ function bindClass(){
   }
   document.querySelectorAll("[data-staff]").forEach(b=>b.addEventListener("click",()=>{
     const a=b.dataset.staff;
-    if(a==="export") window.location.href="/api/export.csv?week="+encodeURIComponent(S.week);
+    if(a==="export") downloadCsv(S.week);
     if(a==="unfilled") copyUnfilled();
     if(a==="more") openMoreMenu();
   }));

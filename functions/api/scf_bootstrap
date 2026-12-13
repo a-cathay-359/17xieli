@@ -1,0 +1,8 @@
+#!/bin/bash
+export PORT=9000
+if command -v node >/dev/null 2>&1; then NODE=$(command -v node); else
+  for p in /var/lang/node24/bin/node /var/lang/node22/bin/node /var/lang/node20/bin/node /opt/nodejs/bin/node /usr/local/bin/node /usr/bin/node; do
+    [ -x "$p" ] && NODE="$p" && break
+  done
+fi
+exec "$NODE" index.js

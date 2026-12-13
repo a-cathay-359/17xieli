@@ -1,0 +1,39 @@
+{
+  "$schema": "https://static.cloudbase.net/cli/cloudbaserc.schema.json",
+  "envId": "ideas-worth-doing-d0djhi1420e307",
+  "functionRoot": "functions",
+  "functions": [
+    {
+      "name": "api",
+      "runtime": "Nodejs24.11",
+      "memorySize": 1024,
+      "timeout": 20,
+      "installDependency": false,
+      "ignore": [
+        "**/node_modules/.bin",
+        "**/*.md"
+      ],
+      "envVariables": {
+        "CLOUDBASE_API_KEY": "<tcb env apikey create 生成的 token>",
+        "SERVE_STATIC": "1",
+        "ADMIN_ENTRY_NOS": "281740",
+        "CROSS_SITE_COOKIE": "1",
+        "ALLOW_ORIGINS": "https://ideas-worth-doing-d0djhi1420e307-1516663990.tcloudbaseapp.com"
+      }
+    },
+    {
+      "name": "probe",
+      "runtime": "Nodejs24.11",
+      "memorySize": 1024,
+      "timeout": 10,
+      "installDependency": false
+    },
+    {
+      "name": "probe2",
+      "runtime": "Nodejs24.11",
+      "memorySize": 1024,
+      "timeout": 20,
+      "installDependency": false
+    }
+  ]
+}

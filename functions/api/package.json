@@ -1,0 +1,19 @@
+{
+  "name": "17xieli",
+  "version": "1.0.0",
+  "private": true,
+  "description": "初二每周提升记录 —— 学生填写，老师查看",
+  "main": "index.js",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node --max-old-space-size=320 index.js",
+    "dev": "SERVE_STATIC=1 node --max-old-space-size=320 index.js",
+    "init": "node scripts/init-db.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    
+  }
+}

@@ -3,3 +3,9 @@ node_modules/
 初始密码-*.txt
 *.log
 .DS_Store
+dist/
+functions/api/node_modules/
+functions/api/public/
+functions/api/lib/
+cloudbaserc.json
+functions/probe*/
