@@ -326,7 +326,8 @@ async function api(path, opt={}){
   });
   let data = null;
   try { data = await res.json(); } catch(e){ data = {ok:false, error:"服务器返回异常"}; }
-  if(res.status === 401 && !opt.silent401){
+  const isLoginCall = String(path).indexOf("/api/login") === 0;
+  if(res.status === 401 && !opt.silent401 && !isLoginCall){
     S.me = null; renderLogin(); throw new Error("未登录");
   }
   if(!res.ok || data.ok === false){
@@ -379,6 +380,7 @@ function renderLogin(msg){
       await enterApp();
     }catch(ex){
       err.textContent = ex.message; err.classList.remove("hidden");
+      document.getElementById("lgPass").select();
       btn.disabled=false; btn.textContent="登录";
     }
   });

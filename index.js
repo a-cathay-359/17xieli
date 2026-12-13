@@ -89,18 +89,31 @@ const failMap = new Map(); // key -> {count, until}
 function failKey(req, login) {
   return (req.ip || "?") + "|" + String(login || "").toLowerCase();
 }
-function isLocked(key) {
+const MAX_TRIES = 5;
+const LOCK_MS = 10 * 60 * 1000;
+
+// 返回还剩多少毫秒解锁；0 表示没锁
+function lockRemaining(key) {
   const rec = failMap.get(key);
-  if (!rec) return false;
-  if (rec.until && rec.until > Date.now()) return true;
-  if (rec.until && rec.until <= Date.now()) failMap.delete(key);
-  return false;
+  if (!rec) return 0;
+  if (rec.until && rec.until > Date.now()) return rec.until - Date.now();
+  if (rec.until && rec.until <= Date.now()) { failMap.delete(key); return 0; }
+  return 0;
 }
+function isLocked(key) { return lockRemaining(key) > 0; }
+
+// 记一次失败，返回还能试几次（0 表示已锁）
 function noteFail(key) {
   const rec = failMap.get(key) || { count: 0, until: 0 };
   rec.count++;
-  if (rec.count >= 5) { rec.until = Date.now() + 10 * 60 * 1000; rec.count = 0; }
+  if (rec.count >= MAX_TRIES) {
+    rec.until = Date.now() + LOCK_MS;
+    rec.count = 0;
+    failMap.set(key, rec);
+    return 0;
+  }
   failMap.set(key, rec);
+  return MAX_TRIES - rec.count;
 }
 function noteSuccess(key) { failMap.delete(key); }
 
@@ -184,7 +197,13 @@ app.post("/api/login", async (req, res, next) => {
     if (!password) return res.status(400).json({ ok: false, error: "请填写密码" });
 
     const key = failKey(req, login);
-    if (isLocked(key)) return res.status(429).json({ ok: false, error: "尝试次数太多，请 10 分钟后再试" });
+    const waitMs = lockRemaining(key);
+    if (waitMs > 0) {
+      return res.status(429).json({
+        ok: false, locked: true,
+        error: `连续输错 ${MAX_TRIES} 次，请 ${Math.ceil(waitMs / 60000)} 分钟后再试`
+      });
+    }
 
     // 1) 管理员：学号 + 他自己的管理员密码（别人的管理员密码在这里一定过不去）
     if (login && ADMIN_NOS.includes(login)) {
@@ -223,14 +242,25 @@ app.post("/api/login", async (req, res, next) => {
         limit 2`,
       [login]
     );
-    if (!q.rows.length) { noteFail(key); return res.status(401).json({ ok: false, error: "账号或密码不对" }); }
+    if (!q.rows.length) {
+      const left0 = noteFail(key);
+      return res.status(404).json({
+        ok: false, notFound: true,
+        error: left0 > 0 ? "没有这个学号或姓名，检查一下再填" : `连续输错 ${MAX_TRIES} 次，请 10 分钟后再试`,
+        locked: left0 === 0
+      });
+    }
     if (q.rows.length > 1 && q.rows[0].no !== login) {
       return res.status(409).json({ ok: false, error: "班里有同名同学，请改用学号登录" });
     }
     const user = q.rows[0];
     if (!U.checkPassword(password, user.password_hash)) {
-      noteFail(key);
-      return res.status(401).json({ ok: false, error: "账号或密码不对" });
+      const left = noteFail(key);
+      return res.status(401).json({
+        ok: false,
+        locked: left === 0,
+        error: left > 0 ? `密码不对，还能再试 ${left} 次` : `连续输错 ${MAX_TRIES} 次，请 10 分钟后再试`
+      });
     }
 
     noteSuccess(key);
@@ -250,8 +280,14 @@ app.post("/api/login", async (req, res, next) => {
 app.post("/api/login/admin", async (req, res, next) => {
   try {
     const { password, as } = req.body || {};
-    const key = failKey(req, "admin");
-    if (isLocked(key)) return res.status(429).json({ ok: false, error: "尝试次数太多，请 10 分钟后再试" });
+    const key = failKey(req, String((req.body && req.body.as) || "admin"));
+    const waitMsA = lockRemaining(key);
+    if (waitMsA > 0) {
+      return res.status(429).json({
+        ok: false, locked: true,
+        error: `连续输错 ${MAX_TRIES} 次，请 ${Math.ceil(waitMsA / 60000)} 分钟后再试`
+      });
+    }
 
     if (!ADMIN_NOS.includes(String(as || ""))) {
       return res.status(400).json({ ok: false, error: "只能选择指定的管理员" });
@@ -259,8 +295,11 @@ app.post("/api/login/admin", async (req, res, next) => {
     const q = await pool.query("select id, no, name, admin_hash from users where no = $1", [as]);
     if (!q.rows.length) return res.status(404).json({ ok: false, error: "找不到这个学号" });
     if (!q.rows[0].admin_hash || !U.checkPassword(String(password || ""), q.rows[0].admin_hash)) {
-      noteFail(key);
-      return res.status(401).json({ ok: false, error: "管理员密码不对" });
+      const left = noteFail(key);
+      return res.status(401).json({
+        ok: false, locked: left === 0,
+        error: left > 0 ? `管理员密码不对，还能再试 ${left} 次` : `连续输错 ${MAX_TRIES} 次，请 10 分钟后再试`
+      });
     }
 
     noteSuccess(key);
