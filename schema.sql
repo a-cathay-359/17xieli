@@ -7,6 +7,7 @@ create table if not exists users (
   name          varchar(32) not null,
   role          varchar(8)  not null default 'student',    -- student | teacher
   password_hash text        not null,
+  admin_hash    text,                                      -- 管理员密码（只有管理员有，与学生密码相互独立）
   must_change   boolean     not null default true,         -- 还是初始密码
   active        boolean     not null default true,
   created_at    timestamptz not null default now()
@@ -65,3 +66,6 @@ create table if not exists settings (
   value      text not null,
   updated_at timestamptz not null default now()
 );
+
+-- 老库升级：补上管理员密码列
+alter table users add column if not exists admin_hash text;

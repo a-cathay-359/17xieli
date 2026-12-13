@@ -7,7 +7,7 @@
  * 可选环境变量：
  *   TEACHER_NAME=王老师      老师显示的名字（默认“班主任”）
  *   TEACHER_PASSWORD=xxx     老师初始密码（不填则随机生成）
- *   ADMIN_CODE=xxx           管理员口令（不填则随机生成；已存在时不覆盖）
+ *   ADMIN_CODE=xxx           给每个管理员强制设置同一个管理员密码（不填则各自随机生成）
  *
  * 可以重复执行：已存在的学号不会被重置密码，只补新增的。
  */
@@ -70,16 +70,20 @@ async function main() {
     teacherInfo = { name: TEACHER_NAME, password: pw };
   }
 
-  console.log("→ 管理员口令…");
-  const a = await pool.query("select value from settings where key = 'admin_code_hash'");
-  let adminCode = null;
-  if (!a.rows.length) {
-    adminCode = ADMIN_CODE || U.randomPassword(10);
-    await pool.query("insert into settings(key, value) values ('admin_code_hash', $1)", [U.hashPassword(adminCode)]);
-  } else if (ADMIN_CODE) {
-    await pool.query("update settings set value = $1, updated_at = now() where key = 'admin_code_hash'", [U.hashPassword(ADMIN_CODE)]);
-    adminCode = ADMIN_CODE;
-    console.log("  （管理员口令已按 ADMIN_CODE 重置）");
+  console.log("→ 管理员密码…");
+  const adminNos = (process.env.ADMIN_NOS || "281740,281724").split(",").map(s => s.trim()).filter(Boolean);
+  const adminInfo = [];
+  for (const no of adminNos) {
+    const r = await pool.query("select id, name, admin_hash from users where no = $1", [no]);
+    if (!r.rows.length) { adminInfo.push({ no, name: "(名单里没有这个学号)", password: "-" }); continue; }
+    const row = r.rows[0];
+    if (row.admin_hash && !ADMIN_CODE) {
+      adminInfo.push({ no, name: row.name, password: "(已存在，未改动)" });
+      continue;
+    }
+    const pw = ADMIN_CODE || U.randomPassword(10);
+    await pool.query("update users set admin_hash = $1 where id = $2", [U.hashPassword(pw), row.id]);
+    adminInfo.push({ no, name: row.name, password: pw });
   }
 
   // 汇总输出
@@ -87,8 +91,8 @@ async function main() {
   lines.push("========== 首次登录信息（只出现这一次，请立刻保存/打印）==========");
   lines.push("");
   lines.push(`老师：登录名 ${teacherInfo.name}   密码 ${teacherInfo.password}`);
-  lines.push(`管理员口令：${adminCode || "(未改动，使用原来的口令)"}`);
-  lines.push(`管理员账号：${process.env.ADMIN_NOS || "281740,281724"}`);
+  lines.push("管理员（各自独立的管理员密码，互相不能通用）：");
+  adminInfo.forEach(a => lines.push(`  ${a.no}  ${a.name}    ${a.password}`));
   lines.push("");
   lines.push("学生账号（登录名=学号 或 姓名）：");
   const all = await pool.query("select no, name from users where role='student' order by id");

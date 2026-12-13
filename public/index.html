@@ -360,7 +360,7 @@ function renderLogin(msg){
         </div>
         <button class="btn primary block" type="submit" id="lgBtn">登录</button>
       </form>
-      <p class="login-tip">登录后会一直保持，不用每次重新输入。<br>忘了密码找老师重置。</p>
+      <p class="login-tip">登录后会一直保持，不用每次重新输入。<br>忘了密码找老师重置。<br>管理员：学号 + 自己的管理员密码。</p>
     </div>
   </div>`;
 
@@ -374,7 +374,6 @@ function renderLogin(msg){
     btn.disabled = true; btn.textContent = "登录中…";
     try{
       const r = await api("/api/login", {method:"POST", body:{login, password}});
-      if(r.needAdminAs){ btn.disabled=false; btn.textContent="登录"; showAdminChoose(password, r.admins); return; }
       S.me = r.me;
       try{ const me2 = await api("/api/me"); S.todayWeek = me2.week.key; }catch(e){}
       await enterApp();
@@ -384,33 +383,6 @@ function renderLogin(msg){
     }
   });
   if(msg) { const err=document.getElementById("loginErr"); err.textContent=msg; err.classList.remove("hidden"); }
-}
-
-function showAdminChoose(password, admins){
-  $ov.innerHTML = `
-  <div class="mask center">
-    <div class="modal" style="max-width:420px">
-      <div class="modal-head"><h3>管理员模式</h3></div>
-      <div class="modal-body">
-        <p>口令正确。请选择你是哪位 —— 这一步是为了让操作日志能记清是谁改的。</p>
-        <div class="choose">
-          ${admins.map(a=>`<button data-as="${esc(a.no)}"><b>${esc(a.name)}</b><span>${esc(a.no)}</span></button>`).join("")}
-        </div>
-      </div>
-      <div class="modal-foot"><button class="btn" id="adminCancel">取消</button></div>
-    </div>
-  </div>`;
-  $ov.querySelectorAll("[data-as]").forEach(b=>{
-    b.addEventListener("click", async ()=>{
-      try{
-        const r = await api("/api/login/admin", {method:"POST", body:{password, as:b.dataset.as}});
-        $ov.innerHTML="";
-        S.me = r.me;
-        await enterApp();
-      }catch(ex){ toast(ex.message); }
-    });
-  });
-  document.getElementById("adminCancel").addEventListener("click", ()=>{ $ov.innerHTML=""; });
 }
 
 /* ============================================================
@@ -1014,6 +986,7 @@ function openChangePassword(force){
     <div class="modal-head"><h3>${force?"先改一下密码":"修改密码"}</h3>${force?"":`<button class="btn sm" id="m2x">关闭</button>`}</div>
     <div class="modal-body">
       ${force?`<p style="margin-bottom:12px">你现在用的还是初始密码。为了不让别人用你的号乱填，改一个只有你知道的。</p>`:""}
+      ${S.me&&S.me.isAdmin?`<p style="margin-bottom:12px">当前是管理员模式，这里改的是<b>你的管理员密码</b>，不影响你作为学生的登录密码。</p>`:""}
       <div class="field"><label>原密码</label><input id="oldPw" type="password"></div>
       <div class="field"><label>新密码（至少 6 位）</label><input id="newPw" type="password"></div>
       <div class="field"><label>再输一次</label><input id="newPw2" type="password"></div>
