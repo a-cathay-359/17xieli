@@ -205,29 +205,6 @@ app.post("/api/login", async (req, res, next) => {
       });
     }
 
-    // 1) 管理员：学号 + 他自己的管理员密码（别人的管理员密码在这里一定过不去）
-    if (login && ADMIN_NOS.includes(login)) {
-      const a = await pool.query(
-        "select id, no, name, admin_hash from users where no = $1 and active = true",
-        [login]
-      );
-      if (a.rows.length && a.rows[0].admin_hash && U.checkPassword(password, a.rows[0].admin_hash)) {
-        const admin = a.rows[0];
-        noteSuccess(key);
-        const token = U.randomToken();
-        await pool.query(
-          `insert into sessions(token, user_id, admin_as, expires_at)
-           values ($1,$2,$3, now() + interval '${SESSION_DAYS} days')`,
-          [token, admin.id, admin.id]
-        );
-        res.setHeader("Set-Cookie", sessionCookie(token, req));
-        const me = await currentUser(reqWithCookie(req, token));
-        await logAction(me, "login.admin", { detail: { as: admin.no } });
-        return res.json({ ok: true, me: meDto(me) });
-      }
-      // 不匹配就继续往下走：他可能只是想用自己的学生密码登录
-    }
-
     // 2) 学生 / 老师（这时才必须有登录名）
     if (!login) return res.status(400).json({ ok: false, error: "请填写学号或姓名" });
     const q = await pool.query(
@@ -276,50 +253,62 @@ app.post("/api/login", async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
-// 管理员模式：口令 + 选人
-app.post("/api/login/admin", async (req, res, next) => {
-  try {
-    const { password, as } = req.body || {};
-    const key = failKey(req, String((req.body && req.body.as) || "admin"));
-    const waitMsA = lockRemaining(key);
-    if (waitMsA > 0) {
-      return res.status(429).json({
-        ok: false, locked: true,
-        error: `连续输错 ${MAX_TRIES} 次，请 ${Math.ceil(waitMsA / 60000)} 分钟后再试`
-      });
-    }
-
-    if (!ADMIN_NOS.includes(String(as || ""))) {
-      return res.status(400).json({ ok: false, error: "只能选择指定的管理员" });
-    }
-    const q = await pool.query("select id, no, name, admin_hash from users where no = $1", [as]);
-    if (!q.rows.length) return res.status(404).json({ ok: false, error: "找不到这个学号" });
-    if (!q.rows[0].admin_hash || !U.checkPassword(String(password || ""), q.rows[0].admin_hash)) {
-      const left = noteFail(key);
-      return res.status(401).json({
-        ok: false, locked: left === 0,
-        error: left > 0 ? `管理员密码不对，还能再试 ${left} 次` : `连续输错 ${MAX_TRIES} 次，请 10 分钟后再试`
-      });
-    }
-
-    noteSuccess(key);
-    const token = U.randomToken();
-    await pool.query(
-      `insert into sessions(token, user_id, admin_as, expires_at)
-       values ($1,$2,$3, now() + interval '${SESSION_DAYS} days')`,
-      [token, q.rows[0].id, q.rows[0].id]
-    );
-    res.setHeader("Set-Cookie", sessionCookie(token, req));
-    const me = await currentUser(reqWithCookie(req, token));
-    await logAction(me, "login.admin", { detail: { as } });
-    res.json({ ok: true, me: meDto(me) });
-  } catch (e) { next(e); }
-});
-
 // currentUser 是从请求头读 cookie 的，登录时还没写回去，这里伪造一个
 function reqWithCookie(req, token) {
   return { headers: { ...req.headers, cookie: `sid=${token}` } };
 }
+
+// 管理员模式：登录普通账号后，连点 9 次标题 → 重新验证一次自己的密码
+const ADMIN_ENTRY_NOS = (process.env.ADMIN_ENTRY_NOS || "281740").split(",").map(s => s.trim()).filter(Boolean);
+
+function canEnterAdmin(me) {
+  return !!me && !!me.no && ADMIN_ENTRY_NOS.includes(String(me.no));
+}
+
+app.post("/api/admin/enter", requireUser, async (req, res, next) => {
+  try {
+    // 不在白名单里的人：什么都不说，当作不存在
+    if (!canEnterAdmin(req.me)) return res.status(404).json({ ok: false, error: "404" });
+
+    const password = String((req.body && req.body.password) || "");
+    // 只探路不验证密码：告诉前端"可以弹密码框了"
+    if (!password) return res.json({ ok: true, needPassword: true });
+
+    const key = failKey(req, req.me.no + ":admin-enter");
+    const waitMs = lockRemaining(key);
+    if (waitMs > 0) {
+      return res.status(429).json({
+        ok: false, locked: true,
+        error: `连续输错 ${MAX_TRIES} 次，请 ${Math.ceil(waitMs / 60000)} 分钟后再试`
+      });
+    }
+
+    const q = await pool.query("select password_hash from users where id = $1", [req.me.id]);
+    if (!q.rows.length || !U.checkPassword(password, q.rows[0].password_hash)) {
+      const left = noteFail(key);
+      return res.status(401).json({
+        ok: false, locked: left === 0,
+        error: left > 0 ? `密码不对，还能再试 ${left} 次` : `连续输错 ${MAX_TRIES} 次，请 10 分钟后再试`
+      });
+    }
+
+    noteSuccess(key);
+    await pool.query("update sessions set admin_as = $1 where token = $2", [req.me.id, req.me.token]);
+    const me = await currentUser(req);
+    await logAction(me, "login.admin", { detail: { as: req.me.no } });
+    res.json({ ok: true, me: meDto(me) });
+  } catch (e) { next(e); }
+});
+
+app.post("/api/admin/exit", requireUser, async (req, res, next) => {
+  try {
+    if (!isAdmin(req.me)) return res.json({ ok: true, me: meDto(req.me) });
+    await pool.query("update sessions set admin_as = null where token = $1", [req.me.token]);
+    const me = await currentUser(req);
+    await logAction(me, "logout.admin", {});
+    res.json({ ok: true, me: meDto(me) });
+  } catch (e) { next(e); }
+});
 
 app.post("/api/logout", async (req, res, next) => {
   try {
@@ -346,22 +335,15 @@ app.post("/api/password", requireUser, async (req, res, next) => {
     const oldPw = String((req.body && req.body.old) || "");
     const newPw = String((req.body && req.body.new) || "");
     if (newPw.length < 6) return res.status(400).json({ ok: false, error: "新密码至少 6 位" });
-    // 管理员模式下改的是“管理员密码”，不动他作为学生的登录密码
-    const isAdminPw = !!req.me.adminAs;
-    const col = isAdminPw ? "admin_hash" : "password_hash";
-    const q = await pool.query(`select ${col} as h from users where id = $1`, [req.me.id]);
+    const q = await pool.query("select password_hash from users where id = $1", [req.me.id]);
     // 用宽松比对：学生很可能把初始密码连着横杠一起抄进来
-    if (!q.rows[0].h || !U.checkPassword(oldPw, q.rows[0].h)) {
+    if (!q.rows[0].password_hash || !U.checkPassword(oldPw, q.rows[0].password_hash)) {
       return res.status(400).json({ ok: false, error: "原密码不对" });
     }
-    if (isAdminPw) {
-      await pool.query("update users set admin_hash = $1 where id = $2", [U.hashPassword(newPw), req.me.id]);
-    } else {
-      await pool.query(
-        "update users set password_hash = $1, must_change = false where id = $2",
-        [U.hashPassword(newPw), req.me.id]
-      );
-    }
+    await pool.query(
+      "update users set password_hash = $1, must_change = false where id = $2",
+      [U.hashPassword(newPw), req.me.id]
+    );
     // 改密码后，其它设备上的登录态全部作废（当前这台保留）
     await pool.query("delete from sessions where user_id = $1 and token <> $2", [req.me.id, req.me.token]);
     await logAction(req.me, "password.change", { targetId: req.me.id });

@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>初二 · 每周提升记录</title>
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Sans+SC:wght@300;400;500;700;900&display=swap">
 <style>
@@ -11,9 +11,10 @@
   --line:#e9edf4; --brand:#4a63e7; --brand-soft:#eef1ff; --radius:16px;
   --shadow:0 1px 2px rgba(20,30,60,.04), 0 12px 28px -18px rgba(20,30,60,.22);
   --ok:#2f9e70; --warn:#c9781f; --danger:#d9503f;
+  touch-action:manipulation;
 }
 *{box-sizing:border-box}
-html,body{margin:0;padding:0}
+html,body{touch-action:manipulation;-webkit-text-size-adjust:100%;margin:0;padding:0}
 body{
   background:radial-gradient(900px 480px at 8% -8%,#eef1ff 0,rgba(238,241,255,0) 62%),
              radial-gradient(760px 420px at 96% 0,#f3eefe 0,rgba(243,238,254,0) 58%),var(--bg);
@@ -427,7 +428,7 @@ function renderShell(){
   $root.innerHTML = `
   <header class="topbar">
     <div class="topbar-inner">
-      <div class="brand">
+      <div class="brand" id="brandTap">
         <div class="logo">初</div>
         <div>
           <h1>每周提升记录</h1>
@@ -454,6 +455,7 @@ function renderShell(){
         <div class="menu ${S.menu?"on":""}" id="whoMenu">
           <button data-act="pw">修改密码</button>
           <button data-act="refresh">刷新数据</button>
+          ${S.me.isAdmin?`<button data-act="exitAdmin">回到学生模式</button>`:""}
           <div class="sep"></div>
           <button class="danger" data-act="logout">退出登录</button>
         </div>
@@ -469,6 +471,16 @@ function renderShell(){
     if(v==="mine"){ goMine(); return; }
     goClass();
   }));
+  const brand=document.getElementById("brandTap");
+  if(brand){
+    brand.addEventListener("click", ()=>{
+      const now=Date.now();
+      if(now-(S.tapAt||0)>1200) S.tapCount=0;
+      S.tapAt=now;
+      S.tapCount=(S.tapCount||0)+1;
+      if(S.tapCount>=9){ S.tapCount=0; tryEnterAdmin(); }
+    });
+  }
   document.getElementById("whoBtn").addEventListener("click", (e)=>{
     e.stopPropagation();
     S.menu=!S.menu;
@@ -480,6 +492,7 @@ function renderShell(){
       if(a==="logout") logout();
       if(a==="pw") openChangePassword(false);
       if(a==="refresh") location.reload();
+      if(a==="exitAdmin") exitAdminMode();
     });
   });
 }
@@ -983,12 +996,66 @@ async function toggleLock(){
   }catch(e){ toast(e.message); }
 }
 
+/* ---------------- 隐藏的管理员入口 ---------------- */
+async function tryEnterAdmin(){
+  let probe=null;
+  try{
+    probe=await api("/api/admin/enter",{method:"POST", body:{}, silent401:true});
+  }catch(e){
+    return; // 没资格的人：一点反应都没有
+  }
+  if(!probe || !probe.needPassword) return;
+  openAdminEnter();
+}
+
+function openAdminEnter(){
+  $ov.innerHTML=`<div class="mask center" id="ma"><div class="modal" style="max-width:380px">
+    <div class="modal-head"><h3>验证密码</h3><button class="btn sm" id="maX">关闭</button></div>
+    <div class="modal-body">
+      <div class="field"><label>再输一次你的密码</label><input id="maPw" type="password" autocomplete="current-password"></div>
+      <p id="maErr" style="color:var(--danger);font-size:12px;margin-top:8px"></p>
+    </div>
+    <div class="modal-foot"><button class="btn primary" id="maOk">确定</button></div>
+  </div></div>`;
+  const close=()=>{ $ov.innerHTML=""; };
+  document.getElementById("maX").addEventListener("click",close);
+  const subm=async ()=>{
+    const pw=document.getElementById("maPw").value;
+    const err=document.getElementById("maErr");
+    err.textContent="";
+    if(!pw){ err.textContent="请输入密码"; return; }
+    try{
+      const r=await api("/api/admin/enter",{method:"POST", body:{password:pw}, silent401:true});
+      S.me=r.me; close();
+      S.week=S.todayWeek||S.week;
+      renderShell();
+      await loadWeek();
+      renderView();
+      toast("已进入管理员模式");
+    }catch(e){ err.textContent=e.message; }
+  };
+  document.getElementById("maOk").addEventListener("click",subm);
+  document.getElementById("maPw").addEventListener("keydown",e=>{ if(e.key==="Enter") subm(); });
+  setTimeout(()=>{ const el=document.getElementById("maPw"); if(el) el.focus(); },50);
+}
+
+async function exitAdminMode(){
+  try{
+    const r=await api("/api/admin/exit",{method:"POST"});
+    S.me=r.me; S.entry=null;
+    S.view="mine"; S.week=S.todayWeek||S.week;
+    renderShell();
+    await loadWeek();
+    renderView();
+    toast("已回到学生模式");
+  }catch(e){ toast(e.message); }
+}
+
 function openChangePassword(force){
   $ov.innerHTML=`<div class="mask center" id="m2"><div class="modal" style="max-width:420px">
     <div class="modal-head"><h3>${force?"先改一下密码":"修改密码"}</h3>${force?"":`<button class="btn sm" id="m2x">关闭</button>`}</div>
     <div class="modal-body">
       ${force?`<p style="margin-bottom:12px">你现在用的还是初始密码。为了不让别人用你的号乱填，改一个只有你知道的。</p>`:""}
-      ${S.me&&S.me.isAdmin?`<p style="margin-bottom:12px">当前是管理员模式，这里改的是<b>你的管理员密码</b>，不影响你作为学生的登录密码。</p>`:""}
       <div class="field"><label>原密码</label><input id="oldPw" type="password"></div>
       <div class="field"><label>新密码（至少 6 位）</label><input id="newPw" type="password"></div>
       <div class="field"><label>再输一次</label><input id="newPw2" type="password"></div>
